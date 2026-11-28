@@ -37,7 +37,10 @@ function when(s) {
   if (d < 60) return `over ${Math.round(d / 7)} weken`;
   return `over ${Math.round(d / 30)} maanden`;
 }
-export const dueCount = tasks => tasks.filter(t => t.next_due <= today()).length;
+// Tijdelijke taak (until_date): na de laatste dag verdwijnt hij vanzelf uit de lijst, het getal en de meldingen
+export const active = t => !t.until_date || t.until_date >= today();
+export const dueCount = tasks => tasks.filter(t => active(t) && t.next_due <= today()).length;
+const hm = s => (s || '').slice(0, 5);
 
 const ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const ICON_EDIT = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
@@ -64,6 +67,7 @@ export function mountTaken(ctx) {
       <button class="tick" data-act="tick" aria-label="${doneToday ? 'Terugzetten' : 'Gedaan'}: ${esc(t.title)}"><span>${ICON_CHECK}</span></button>
       <button class="txt" data-act="edit"><b>${esc(t.title)}${members().length ? ` <span class="who${!nameOf(t.assignee) ? ' samen' : t.assignee === ctx.me?.() ? ' me' : ''}">${esc(who(t))}</span>` : ''}</b>
         <small>${doneToday ? `Gedaan! Volgende keer ${esc(fmt(t.next_due))}` : `<span class="due">${esc(when(t.next_due))}</span> · ${esc(fmt(t.next_due))}`} · ${esc(every(t))}</small>
+        ${t.remind_at || t.until_date ? `<small>${t.remind_at ? `🔔 ${esc(hm(t.remind_at))}` : ''}${t.remind_at && t.until_date ? ' · ' : ''}${t.until_date ? `t/m ${esc(fmt(t.until_date))}` : ''}</small>` : ''}
         ${t.note ? `<small class="note-txt">${esc(t.note)}</small>` : ''}</button>
       <button class="mini" data-act="edit" aria-label="Bewerken: ${esc(t.title)}">${ICON_EDIT}</button>
     </div>`;
@@ -83,14 +87,14 @@ export function mountTaken(ctx) {
       + '<button class="chip ghost" data-act="names" aria-label="Namen aanpassen">✎ Namen</button>' : '';
     // Filter op persoon: zijn of haar eigen taken plus de taken die je samen doet
     const mine = t => filter === 'alle' || !t.assignee || t.assignee === filter || !ms.some(m => m.owner === t.assignee);
-    const all = [...ctx.getTasks()].filter(mine).sort((a, b) => (a.next_due < b.next_due ? -1 : a.next_due > b.next_due ? 1 : a.title.localeCompare(b.title)));
+    const all = [...ctx.getTasks()].filter(active).filter(mine).sort((a, b) => (a.next_due < b.next_due ? -1 : a.next_due > b.next_due ? 1 : a.title.localeCompare(b.title)));
     const doneToday = all.filter(t => t.last_done === t0);
     const rest = all.filter(t => t.last_done !== t0);
     const due = rest.filter(t => t.next_due <= t0);
     const soon = rest.filter(t => t.next_due > t0 && t.next_due <= week);
     const later = rest.filter(t => t.next_due > week);
     const group = (title, items, cls = '') => items.length ? `<div class="group ${cls}"><h3>${title}</h3>${items.map(t => row(t)).join('')}</div>` : '';
-    if (!all.length && filter !== 'alle' && ctx.getTasks().length) { list.innerHTML = `<p class="empty">${esc(nameOf(filter) || '')} heeft nu geen taken. Lekker!</p>`; return; }
+    if (!all.length && filter !== 'alle' && ctx.getTasks().some(active)) { list.innerHTML = `<p class="empty">${esc(nameOf(filter) || '')} heeft nu geen taken. Lekker!</p>`; return; }
     if (!all.length) { list.innerHTML = '<p class="empty">Nog geen taken. Denk aan het airco-filter, de rookmelders of de butaanfles.</p>'; return; }
     list.innerHTML =
       (due.length ? `<div class="task-alert">${due.length === 1 ? '1 taak is' : due.length + ' taken zijn'} aan de beurt</div>`
@@ -144,12 +148,17 @@ export function mountTaken(ctx) {
         { name: 'every_unit', label: '… keer per', type: 'select', options: UNIT_OPTS, value: UNIT_TO_OPT[t.every_unit || 'maand'] },
         { name: 'next_due', label: t.id ? 'Volgende keer aan de beurt' : 'Eerste keer aan de beurt', type: 'date', value: t.next_due || today(), required: true },
         ...(ms.length ? [{ name: 'who', label: 'Wie doet het?', type: 'select', options: [...ms.map(m => m.name), SAMEN], value: cur }] : []),
+        { name: 'remind_at', label: 'Pushmelding om (optioneel, Spaanse tijd)', type: 'time', value: hm(t.remind_at) },
+        { name: 'until_date', label: 'Tijdelijk: tot en met (optioneel)', type: 'date', value: t.until_date || '' },
         { name: 'note', label: 'Notitie (optioneel)', value: t.note }
       ],
       onSave: async v => {
         const n = parseInt(v.every_n, 10);
         if (!v.title || !(n > 0) || !v.next_due) { toast('Vul een naam, een aantal en een datum in'); return false; }
         const rowData = { title: v.title, every_n: n, every_unit: UNIT_FROM_OPT[v.every_unit] || 'maand', next_due: v.next_due, note: v.note };
+        // Alleen meesturen als het nieuwe veld iets heeft of al had, zodat het ook werkt vóór de kolommen bestaan
+        if (v.remind_at || t.remind_at) rowData.remind_at = v.remind_at || null;
+        if (v.until_date || t.until_date) rowData.until_date = v.until_date || null;
         if (ms.length) rowData.assignee = (ms.find(m => m.name === v.who) || {}).owner || null;
         const ok = await run(t.id ? sb.from('tasks').update(rowData).eq('id', t.id) : sb.from('tasks').insert(rowData), t.id ? 'Opgeslagen' : 'Taak toegevoegd');
         if (ok) { await ctx.load('tasks'); render(); ctx.onChange(); }

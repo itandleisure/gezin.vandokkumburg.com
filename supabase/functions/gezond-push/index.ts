@@ -4,6 +4,7 @@
 // - ?action=run  : door pg_cron elke 10 minuten aangeroepen; stuurt per persoon hooguit één keer per dag per soort melding
 // - ?action=week : (test) stuurt het weekoverzicht nu naar één abonnement (body: {endpoint})
 // Taken: elke dag vanaf 09:00 één melding per persoon als er taken over tijd zijn (eigen taken plus taken van samen).
+// Taken met remind_at: op dat tijdstip een eigen melding zolang de taak aan de beurt is (niet afgevinkt); tot en met until_date.
 // - ?action=f1   : de Formule 1-sessies van dit seizoen (uit de openbare jolpica-kalender), voor het tabblad Kijken
 // Kijken: bij elke run ook een seintje vlak voor wat je wilt kijken (watch_items en Formule 1, watch_prefs).
 // Op zondag tussen 19:00 en 21:00 gaat het weekoverzicht: gewicht, bewegen en water van de week, met een complimentje of tip.
@@ -45,8 +46,8 @@ async function keys() {
 
 // Tijd in Cómpeta
 function madrid(now = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(now).map(x => [x.type, x.value]));
-  return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) };
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(now).map(x => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), min: Number(p.minute), dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) };
 }
 
 type Sub = { endpoint: string; owner: string; p256dh: string; auth: string };
@@ -115,8 +116,10 @@ function lateMsg(list: Task[], day: string) {
 }
 async function runTasks(subs: Sub[], owners: string[], day: string, hour: number, out: Record<string, string>) {
   if (hour < 9 || hour >= 21) return;
-  const { data: tasks, error } = await db.from('tasks').select('title, next_due, assignee').lt('next_due', day);
-  if (error || !tasks?.length) return;   // kolom assignee nog niet aangemaakt, of niets over tijd
+  const { data: all, error } = await db.from('tasks').select('*').lt('next_due', day);
+  if (error || !all?.length) return;   // niets over tijd
+  // Tijdelijke taken die voorbij zijn tellen niet meer mee
+  const tasks = (all as (Task & { until_date?: string | null })[]).filter(t => !t.until_date || t.until_date >= day);
   for (const owner of owners) {
     const mine = (tasks as Task[]).filter(t => !t.assignee || t.assignee === owner);
     if (!mine.length) continue;
@@ -126,6 +129,31 @@ async function runTasks(subs: Sub[], owners: string[], day: string, hour: number
     for (const s of subs.filter(s => s.owner === owner)) await send(s, 'taken', msg);
     out[owner] = out[owner] ? out[owner] + '+taken' : 'taken';
   }
+}
+
+// ---------- Taken met een vast tijdstip (remind_at) ----------
+// Bijv. "Kattenbak verschonen" om 13:00. Zolang de taak vandaag aan de beurt is en nog niet is afgevinkt, één melding per dag
+// vanaf remind_at (tot 22:00). Naar wie hem doet, of bij Samen naar iedereen. In push_log als 'taak:<id>'.
+async function runTaakTijd(subs: Sub[], owners: string[], day: string, hour: number, min: number) {
+  if (hour >= 22 || !owners.length) return {};
+  const { data, error } = await db.from('tasks').select('*').not('remind_at', 'is', null).lte('next_due', day);
+  if (error || !data?.length) return {};   // kolom remind_at nog niet aangemaakt, of niets
+  const now = hour * 60 + min, out: Record<string, string> = {};
+  for (const t of data as { id: string; title: string; note: string | null; remind_at: string; until_date: string | null; assignee: string | null; last_done: string | null }[]) {
+    if (t.until_date && t.until_date < day) continue;   // tijdelijke taak is voorbij
+    if (t.last_done === day) continue;                  // vandaag al gedaan
+    const [h, m] = t.remind_at.split(':').map(Number);
+    if (now < h * 60 + m) continue;                     // nog niet zo laat
+    const to = t.assignee && owners.includes(t.assignee) ? [t.assignee] : owners;
+    const msg = { title: `🔔 ${t.title}`, body: t.note ? `${t.note} Tik om af te vinken.` : 'Tik om af te vinken.', url: '/#taken' };
+    for (const owner of to) {
+      const { error: dup } = await db.from('push_log').insert({ owner, day, kind: 'taak:' + t.id });
+      if (dup) continue; // vandaag al gestuurd
+      for (const s of subs.filter(s => s.owner === owner)) await send(s, 'taak:' + t.id, msg);
+      out[owner] = out[owner] ? out[owner] + '+' + t.title : t.title;
+    }
+  }
+  return out;
 }
 
 // ---------- Cadeaus: twee weken vooraf ----------
@@ -466,7 +494,7 @@ async function runUV(subs: Sub[], day: string, hour: number) {
 
 async function run() {
   await keys();
-  const { day, hour, dow } = madrid();
+  const { day, hour, min, dow } = madrid();
   const { data: subs } = await db.from('push_subscriptions').select('*');
   const owners = [...new Set((subs || []).map((s: Sub) => s.owner))];
   const out: Record<string, string> = {};
@@ -498,6 +526,8 @@ async function run() {
     out[owner] = kind;
   }
   await runTasks((subs || []) as Sub[], owners, day, hour, out);
+  let taakTijd = {};
+  try { taakTijd = await runTaakTijd((subs || []) as Sub[], owners, day, hour, min); } catch (e) { console.error('taak-tijd', e); }
   let kijk = {};
   try { kijk = await runKijk((subs || []) as Sub[], day, dow); } catch (e) { console.error('kijken', e); }
   let dagvraag = {};
@@ -510,7 +540,7 @@ async function run() {
   try { regen = await runRegen((subs || []) as Sub[], day, hour); } catch (e) { console.error('regen', e); }
   let uv = {};
   try { uv = await runUV((subs || []) as Sub[], day, hour); } catch (e) { console.error('uv', e); }
-  return { day, hour, sent: out, kijk, dagvraag, lasten, fin, regen, uv };
+  return { day, hour, sent: out, taakTijd, kijk, dagvraag, lasten, fin, regen, uv };
 }
 
 Deno.serve(async req => {

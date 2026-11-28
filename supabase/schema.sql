@@ -523,3 +523,8 @@ begin
     end;
   end loop;
 end $$;
+
+-- Taken: optioneel een vast tijdstip voor een pushmelding (remind_at, Spaanse tijd) en een einddatum voor tijdelijke taken
+-- (until_date: na die dag verdwijnt de taak uit de lijst en uit de meldingen). gezond-push stuurt de melding (runTaakTijd()).
+alter table public.tasks add column if not exists remind_at time;
+alter table public.tasks add column if not exists until_date date;
