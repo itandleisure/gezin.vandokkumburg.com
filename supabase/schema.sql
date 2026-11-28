@@ -418,6 +418,33 @@ do $$ begin
 exception when duplicate_object then null;
 end $$;
 
+-- ---------- Uitjes in de buurt (wandelroutes, stranden, restaurants, fiesta's, speeltuinen) ----------
+-- Gedeeld met het gezin. Foto: eigen foto in bucket 'fotos' onder uitjes/ of een link naar een foto op internet.
+create table if not exists public.outings (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  kind text not null default 'Overig' check (kind in ('Wandelen','Strand','Restaurant','Fiesta','Speeltuin','Overig')),
+  place text not null default '',                  -- plaats, bijv. 'Cómpeta', 'Chilches'
+  description text not null default '',
+  age_min smallint check (age_min is null or age_min between 0 and 99),   -- leeg = vanaf 0
+  age_max smallint check (age_max is null or age_max between 0 and 99),   -- leeg = geen grens
+  map_url text not null default '',                -- deellink uit Apple Kaarten
+  photo text,                                      -- pad in de bucket 'fotos', bijv. uitjes/<id>.jpg
+  photo_url text not null default '',              -- of: https-link naar een foto op internet
+  rating smallint not null default 0 check (rating between 0 and 5),     -- wat vonden we ervan, 0 = nog niet
+  review text not null default '',
+  visited_on date,
+  created_at timestamptz default now()
+);
+grant select, insert, update, delete on public.outings to authenticated;
+alter table public.outings enable row level security;
+drop policy if exists "alleen gezin" on public.outings;
+create policy "alleen gezin" on public.outings for all to authenticated using (true) with check (true);
+do $$ begin
+  alter publication supabase_realtime add table public.outings;
+exception when duplicate_object then null;
+end $$;
+
 -- ---------- Foto's (Storage) ----------
 -- Eén private bucket 'fotos' voor de hele app, met een map per onderdeel (klussen/, bonnetjes/).
 -- Niet openbaar: de app toont foto's via een tijdelijke link (createSignedUrl).

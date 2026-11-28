@@ -11,6 +11,7 @@ import { mountLasten } from './lasten.js';
 import { mountFinancieel } from './financieel.js';
 import { mountWeer } from './weer.js';
 import { mountKlussen } from './klussen.js';
+import { mountUitjes } from './uitjes.js';
 import { mountBonnetjes } from './bonnetjes.js';
 import { mountKettlebell } from './kettlebell.js';
 import { mountGezond, nudge, iso } from './gezond.js';
@@ -57,6 +58,7 @@ let healthDayMissing = false;
 let watchMissing = false;
 let dvMissing = false, weerMissing = false;
 let jobsMissing = false;
+let outingsMissing = false;
 let receiptsMissing = false;
 let lastenMissing = false;
 // Financieel: tabellen fin_*; ontbreekt fin_sources, dan een rustige melding
@@ -68,8 +70,8 @@ function taskBadge() {
   const n = dueCount(S.tasks);
   for (const b of [$('#taskBadge'), $('#taskBadgeTile')]) if (b) { b.textContent = n; b.hidden = !n; }
 }
-const S = { shopping_items: [], catalog_items: [], menu_plan: [], notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], weight_log: [], sport_log: [], health_settings: [], health_day: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], expenses: [], house_jobs: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [] };
-const ORDER = { shopping_items: 'created_at', catalog_items: 'name', menu_plan: 'id', notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', weight_log: 'day', sport_log: 'day', health_settings: 'owner', health_day: 'day', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', expenses: 'next_date', house_jobs: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at' };
+const S = { shopping_items: [], catalog_items: [], menu_plan: [], notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], weight_log: [], sport_log: [], health_settings: [], health_day: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [] };
+const ORDER = { shopping_items: 'created_at', catalog_items: 'name', menu_plan: 'id', notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', weight_log: 'day', sport_log: 'day', health_settings: 'owner', health_day: 'day', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at' };
 
 async function load(t) {
   const { data, error } = await sb.from(t).select('*').order(ORDER[t], { ascending: t !== 'notes' });
@@ -91,8 +93,10 @@ async function load(t) {
   if (t === 'expenses') lastenMissing = !!error;
   // Klussen: idem, tot de tabel house_jobs bestaat
   if (t === 'house_jobs') jobsMissing = !!error;
+  // Uitjes: idem, tot de tabel outings bestaat
+  if (t === 'outings') outingsMissing = !!error;
   if (t === 'fin_sources') finMissing = !!error;
-  if (error) { if (t !== 'tasks' && t !== 'family_members' && t !== 'health_day' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'expenses' && t !== 'house_jobs' && !FIN.includes(t) && !HEALTH.includes(t)) toast('Laden mislukt: ' + error.message); return; }
+  if (error) { if (t !== 'tasks' && t !== 'family_members' && t !== 'health_day' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && !FIN.includes(t) && !HEALTH.includes(t)) toast('Laden mislukt: ' + error.message); return; }
   S[t] = data || [];
   if (t === 'tasks') taskBadge();
 }
@@ -144,7 +148,7 @@ sb.auth.onAuthStateChange((event, session) => {
 sb.auth.getSession().then(({ data }) => show(data.session));
 
 // ---------- Navigatie ----------
-const VIEWS = { menu: 'Weekmenu', gezond: 'Gewicht en sport', boodschappen: 'Boodschappen', cadeaus: 'Cadeaus', notities: 'Notities', nummers: 'Belangrijke nummers', spaans: 'Spaans oefenen', recepten: 'Receptenboekje', taken: 'Terugkerende taken', kijken: 'Kijken', dagvragen: 'Dagvragen', weer: 'Weersvoorspelling', sporten: 'Sporten', bonnetjes: 'Bonnetjes en garantie', lasten: 'Vaste lasten', financieel: 'Financieel', klussen: 'Klussen in huis', meer: 'Meer', zoeken: 'Zoeken' };
+const VIEWS = { menu: 'Weekmenu', gezond: 'Gewicht en sport', boodschappen: 'Boodschappen', cadeaus: 'Cadeaus', notities: 'Notities', nummers: 'Belangrijke nummers', spaans: 'Spaans oefenen', recepten: 'Receptenboekje', taken: 'Terugkerende taken', kijken: 'Kijken', dagvragen: 'Dagvragen', weer: 'Weersvoorspelling', sporten: 'Sporten', bonnetjes: 'Bonnetjes en garantie', lasten: 'Vaste lasten', financieel: 'Financieel', klussen: 'Klussen in huis', uitjes: 'Uitjes in de buurt', meer: 'Meer', zoeken: 'Zoeken' };
 // Onderdelen die onder de knop Meer staan (de tegels in #view-meer, of een subtegel van Financieel zoals Vaste lasten); dan licht Meer op in de tabbalk
 const inMeer = v => v === 'lasten' || !!document.querySelector(`#view-meer a[data-v="${v}"]`);
 let lastView = '';
@@ -174,12 +178,12 @@ function render(v = current()) {
   const list = $('#view-' + v);
   const a = document.activeElement;
   if (a && list.contains(a) && a.closest('.list') && /INPUT|TEXTAREA/.test(a.tagName)) { pending = true; return; }
-  ({ boodschappen: renderShop, menu: () => menu.render(), gezond: () => gezond.render(), cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, spaans: () => spaans.render(), recepten: () => recepten.render(), taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), sporten: () => kettlebell.render(), bonnetjes: () => bonnetjes.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), zoeken: () => zoeken.render(), meer: () => {} })[v]();
+  ({ boodschappen: renderShop, menu: () => menu.render(), gezond: () => gezond.render(), cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, spaans: () => spaans.render(), recepten: () => recepten.render(), taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), sporten: () => kettlebell.render(), bonnetjes: () => bonnetjes.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), zoeken: () => zoeken.render(), meer: () => {} })[v]();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) { pending = false; render(); } }, 50));
 
 // ---------- Start ----------
-let menu, spaans, taken, gezond, recepten, kijken, dagvragen, weer, kettlebell, bonnetjes, lasten, financieel, klussen, zoeken;
+let menu, spaans, taken, gezond, recepten, kijken, dagvragen, weer, kettlebell, bonnetjes, lasten, financieel, klussen, uitjes, zoeken;
 async function start() {
   fillShopForm();
   menu = mountMenu($('#menuRoot'), { getPlan, setPlan, toShopping: menuToShopping, getEaten, setEaten, getDefault, setDefault, getDishes, setDishes,
@@ -192,13 +196,14 @@ async function start() {
   dagvragen = mountDagvragen({ root: $('#dagvragenRoot'), sb, esc, run, toast, load, getPrefs: () => S.dagvraag_prefs.find(r => r.owner === userId), isMissing: () => dvMissing, userId: () => userId });
   bonnetjes = mountBonnetjes({ root: $('#bonnetjesRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.receipts, isMissing: () => receiptsMissing });
   klussen = mountKlussen({ root: $('#klussenRoot'), sb, esc, run, toast, openDialog, load, getJobs: () => S.house_jobs, getContacts: () => S.contacts, isMissing: () => jobsMissing });
+  uitjes = mountUitjes({ root: $('#uitjesRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.outings, isMissing: () => outingsMissing });
   weer = mountWeer({ root: $('#weerRoot'), esc, sb, run, load, getPrefs: () => S.weer_prefs.find(r => r.owner === userId), isMissing: () => weerMissing, userId: () => userId, onSummary: t => { const s = $('#weerTile small'); if (s) s.textContent = t; } });
   kettlebell = mountKettlebell({ root: $('#kettlebellRoot'), esc, toast, today: () => iso(new Date()),
     hasKracht: day => S.sport_log.some(r => r.owner === userId && r.day === day && r.kind === 'kracht'), markKracht: day => toggleSport(day, 'kracht', true),
     getSport: () => S.sport_log.filter(r => r.owner === userId), toggleSport, setMinutes });
   zoeken = mountZoeken({ root: $('#zoekenRoot'), esc, open: openItem,
     data: () => ({ notes: S.notes, contacts: S.contacts, shopping_items: S.shopping_items, recipes: RECIPES, gift_lists: S.gift_lists, gift_items: S.gift_items,
-      house_jobs: S.house_jobs, receipts: S.receipts, expenses: S.expenses }) });
+      house_jobs: S.house_jobs, outings: S.outings, receipts: S.receipts, expenses: S.expenses }) });
   financieel = mountFinancieel({ root: $('#financieelRoot'), sb, esc, run, toast, openDialog, load, isMissing: () => finMissing,
     get: () => ({ sources: S.fin_sources, mortgage: S.fin_mortgage, snapshots: S.fin_snapshots, settings: S.fin_settings, todos: S.fin_todos }) });
   lasten = mountLasten({ root: $('#lastenRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.expenses, isMissing: () => lastenMissing });
@@ -239,6 +244,8 @@ function reveal({ view, item, q }) {
   if (!item) return;
   // Klussen: plek-filter op Overal
   const overal = sec.querySelector('[data-act=place][data-place=""]'); if (overal && !overal.classList.contains('on')) overal.click();
+  // Uitjes: soort-filter op Alles
+  const alles = sec.querySelector('[data-act=kind][data-kind=""]'); if (alles && !alles.classList.contains('on')) alles.click();
   if (view === 'recepten') return;
   const id = CSS.escape(item.id);
   const el = view === 'cadeaus' ? sec.querySelector(item._list ? `.gift[data-id="${id}"]` : `[data-item="${id}"]`) : sec.querySelector(`[data-id="${id}"]`);
