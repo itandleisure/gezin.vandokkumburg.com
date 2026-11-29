@@ -1,4 +1,5 @@
 // Weekmenu (afvalschema Frans): ca. 1.800 kcal, min. 110 g eiwit, 6 eetmomenten.
+import { padelPauze } from './padel.js';
 export const TARGET = 1800, LO = 1600, HI = 1950, PROT = 110;
 const MAXK = 2300;
 const CATNAME = { groente: 'Groente', fruit: 'Fruit', zuivel: 'Zuivel', eiwit: 'Vlees, vis & eieren', granen: 'Brood, granen & aardappelen', overig: 'Overig' };
@@ -30,6 +31,7 @@ export const SLOTS = [
  {id:'snack',label:'Iets lekkers',cat:'overig',opts:[['Ongezouten noten','handje (15 g)',95,3],['Pure chocolade','2 blokjes (10 g)',60,1],['Mandarijn','1 stuk',35,.6,'fruit'],['Niets','',0,0]],def:[0,1,0,0,1,0,3]},
  {id:'drank',label:'Drinken',cat:'overig',opts:[['Water of thee','',0,0],['Cola Zero','1 blikje',1,0],['Cola (gewoon)','1 glas (250 ml)',105,0]],def:[0,0,0,0,0,0,0]}]}];
 export const DAYS = ['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'];
+// Padel op ma en wo, behalve in een padelpauze (padel.js): dan wandelen
 const PADEL = [0, 2];
 // Zondag = strandzondag: kwark thuis, eind van de ochtend een groot broodje op het strand, 's middags ei + fruit, 's avonds patat.
 const STRAND = 6;
@@ -143,9 +145,9 @@ export function mountMenu(root, { getPlan, setPlan, toShopping, getEaten, setEat
     const eatenHtml = eaten.length ? `<details class="eaten"><summary>✓ Al gegeten vandaag: ${SLOTS.filter(s => eaten.includes(s.id)).map(s => s.name).join(', ')} <span>${nf(eatenK)} kcal · nog ${nf(Math.max(0, t.k - eatenK))} kcal te gaan</span></summary>${
       SLOTS.filter(s => eaten.includes(s.id)).map(s => `<div class="eaten-row"><span><b>${s.time}</b> ${s.name}</span><button class="btn" type="button" data-uneat="${s.id}">Terugzetten</button></div>`).join('')}</details>` : '';
     root.innerHTML = `
-      <div class="mtabs" role="tablist" aria-label="Komende 7 dagen">${ahead().map(({ d, date }, i) => `<button class="mtab" role="tab" data-d="${d}" aria-selected="${d === day}"><b>${i ? DAYS[d].slice(0, 2) + ' ' + date.getDate() : 'Vandaag'}${PADEL.includes(d) ? '<span class="pd" title="Padeldag"></span>' : ''}</b><small>${nf(tot(plan, d).k)} kcal</small></button>`).join('')}</div>
+      <div class="mtabs" role="tablist" aria-label="Komende 7 dagen">${ahead().map(({ d, date }, i) => `<button class="mtab" role="tab" data-d="${d}" aria-selected="${d === day}"><b>${i ? DAYS[d].slice(0, 2) + ' ' + date.getDate() : 'Vandaag'}${PADEL.includes(d) ? `<span class="pd" title="${padelPauze(date) ? 'Wandeldag' : 'Padeldag'}"></span>` : ''}</b><small>${nf(tot(plan, d).k)} kcal</small></button>`).join('')}</div>
       <div class="msum">
-        <div class="mut" style="font-size:14px">${DAYS[day]} ${dateOf(day).getDate()} ${MONTHS[dateOf(day).getMonth()]}${PADEL.includes(day) ? ' · padel 11:00–12:00' : ''}${day === STRAND ? ' · strandzondag: groot broodje eind van de ochtend' : ''}</div>
+        <div class="mut" style="font-size:14px">${DAYS[day]} ${dateOf(day).getDate()} ${MONTHS[dateOf(day).getMonth()]}${PADEL.includes(day) ? (padelPauze(dateOf(day)) ? ' · wandelen 11:00–12:00 (padel op pauze)' : ' · padel 11:00–12:00') : ''}${day === STRAND ? ' · strandzondag: groot broodje eind van de ochtend' : ''}</div>
         <div class="big">${nf(t.k)} <small>kcal · ${nf(t.p)} g eiwit</small></div>
         <div class="meter"><i style="width:${pct(t.k)}%;background:${st[1]}"></i><span class="zone" style="left:${pct(LO)}%;width:${pct(HI) - pct(LO)}%"></span></div>
         <div style="font-weight:600;color:${st[1]};font-size:14px">${st[0]}</div>

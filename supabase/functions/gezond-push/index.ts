@@ -29,9 +29,14 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 const MSG: Record<string, { title: string; body: string }> = {
   wegen: { title: 'Goedemorgen!', body: 'Even op de weegschaal? Vul je gewicht in, vóór het ontbijt.' },
   padel: { title: '¿Qué tal el pádel?', body: 'Gespeeld vandaag? Vink het even af.' },
+  wandel: { title: '🥾 Wandelen in plaats van padel', body: 'Padel staat even op pauze. Al gewandeld vandaag? Vink het even af.' },
   bewegen: { title: 'Heb je vandaag al bewogen?', body: 'Een wandeling in de bergen telt ook.' },
   test: { title: 'Het werkt!', body: 'Meldingen van de gezinsapp staan aan op deze telefoon.' }
 };
+
+// Padelpauze (van, tot en met): geen padelmelding op ma/wo, maar een wandelmelding. Zelfde lijst als PADEL_PAUZE in padel.js.
+const PADEL_PAUZE = [['2026-12-01', '2026-12-31']];
+const padelPauze = (day: string) => PADEL_PAUZE.some(([a, b]) => day >= a && day <= b);
 
 async function keys() {
   let { data } = await db.from('push_keys').select('public_key, private_key').eq('id', 1).maybeSingle();
@@ -516,6 +521,7 @@ async function run() {
     let kind = '';
     if (dow === 6 && hour >= 19 && hour < 21 && !sent.has('week')) kind = 'week';
     else if (hour >= 7 && hour < 12 && !(w || []).length) kind = 'wegen';
+    else if ((dow === 0 || dow === 2) && hour >= 12 && hour < 17 && padelPauze(day)) { if (!kinds.includes('wandelen') && !kinds.includes('padel')) kind = 'wandel'; }
     else if ((dow === 0 || dow === 2) && hour >= 12 && hour < 17 && !kinds.includes('padel')) kind = 'padel';
     else if (hour >= 17 && hour < 21 && !kinds.length) kind = 'bewegen';
     if (!kind || sent.has(kind)) continue;

@@ -4,6 +4,7 @@
 // Elke ingelogde gebruiker ziet alleen zijn eigen gegevens (kolom owner, RLS).
 
 import { extrasHtml, celebrate, milestones, reached } from './gezondplus.js';
+import { padelPauze, pauzeTot } from './padel.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kgf = n => Number(n).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -20,7 +21,7 @@ function weekNr(s) { const d = dt(s); d.setDate(d.getDate() + 3 - ((d.getDay() +
 
 // Nieuwe sporten achteraan toevoegen; de sleutel staat in de database
 export const SPORT = [
-  { k: 'padel', n: 'Padel', x: 'ma en wo 11–12', i: '<circle cx="10" cy="9" r="6"/><path d="M14 13l6 7M7 7l6 4M9 13l3-6"/>' },
+  { k: 'padel', n: 'Padel', get x() { return padelPauze(new Date()) ? 'op pauze t/m ' + pauzeTot(new Date()) : 'ma en wo 11–12'; }, i: '<circle cx="10" cy="9" r="6"/><path d="M14 13l6 7M7 7l6 4M9 13l3-6"/>' },
   { k: 'kracht', n: 'Kracht', x: 'BODYPUMP of kettlebell', i: '<path d="M9 7a3 3 0 0 1 6 0"/><path d="M8 7h8l1.5 3A6 6 0 1 1 6.5 10z"/>' },
   { k: 'wandelen', n: 'Wandelen', x: 'in de bergen', i: '<path d="M3 20l6-10 4 6 2-3 6 7z"/><circle cx="16" cy="5" r="2"/>' },
   { k: 'hardlopen', n: 'Hardlopen', x: 'of strandwandeling', i: '<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3.5-6 3 2.5V22M9.5 15l1.5-6 4 3h3M11 9l-4 1-1.5 3"/>' },
@@ -69,12 +70,13 @@ export function streak(sport, today) {
   let n = nu >= STREAK_DAGEN ? 1 : 0, w = addDays(thisW, -7);
   while (n < 520 && dagen(w) >= STREAK_DAGEN) { n++; w = addDays(w, -7); }
   const last8 = Array.from({ length: 8 }, (_, i) => { const m = addDays(thisW, -7 * (7 - i)); return { w: m, n: dagen(m), cur: m === thisW }; });
-  // Padel: ma- en wo-sessies op rij gespeeld (vandaag telt alleen mee als hij al is afgevinkt)
+  // Padel: ma- en wo-sessies op rij gespeeld (vandaag telt alleen mee als hij al is afgevinkt).
+  // Dagen in een padelpauze (padel.js) worden overgeslagen, dus de reeks breekt dan niet.
   const played = new Set(sport.filter(r => r.kind === 'padel').map(r => r.day));
   let padel = 0, d = today;
   for (let i = 0; i < 1500; i++, d = addDays(d, -1)) {
     const dow = (dt(d).getDay() + 6) % 7; if (dow !== 0 && dow !== 2) continue;
-    if (played.has(d)) padel++; else if (d !== today) break;
+    if (played.has(d)) padel++; else if (d !== today && !padelPauze(d)) break;
   }
   return { n, nu, last8, padel };
 }
@@ -85,7 +87,8 @@ export function streakHtml(sport, today) {
   return `<div class="gz-streak">
     <div class="gz-st-top"><span class="gz-fire${st.n ? ' on' : ''}" aria-hidden="true">🔥</span><p>${kop}<br><small class="mut">${sub}</small></p></div>
     <div class="gz-st-wk" aria-label="De laatste 8 weken">${st.last8.map(w => `<span class="${w.n >= STREAK_DAGEN ? 'ok' : ''}${w.cur ? ' cur' : ''}" title="Week ${weekNr(w.w)}: ${w.n} ${w.n === 1 ? 'dag' : 'dagen'}"><i>${w.n}</i><small>${weekNr(w.w)}</small></span>`).join('')}</div>
-    ${st.padel ? `<p class="gz-st-padel">Padel: <b>${st.padel}× op rij</b> gespeeld op ma en wo.</p>` : ''}
+    ${padelPauze(today) ? `<p class="gz-st-padel">Padel staat op pauze t/m ${pauzeTot(today)}: op ma en wo wandel je van 11 tot 12.${st.padel ? ` Je reeks van <b>${st.padel}×</b> blijft gewoon staan.` : ''}</p>`
+      : st.padel ? `<p class="gz-st-padel">Padel: <b>${st.padel}× op rij</b> gespeeld op ma en wo.</p>` : ''}
   </div>`;
 }
 
@@ -95,7 +98,9 @@ export function nudge({ weights, sport, settings }, now = new Date()) {
   const today = iso(now), h = now.getHours(), dow = (now.getDay() + 6) % 7;
   const wogen = weights.some(r => r.day === today), mine = sport.filter(r => r.day === today).map(r => r.kind);
   if (!wogen && h >= 7 && h < 12) return { id: 'wegen', text: 'Goedemorgen! Even op de weegschaal? Het liefst nu, vóór het ontbijt.' };
-  if ((dow === 0 || dow === 2) && h >= 12 && !mine.includes('padel')) return { id: 'padel', text: '¿Qué tal el pádel? Gespeeld vandaag? Vink het even af.' };
+  const pauze = padelPauze(today);
+  if ((dow === 0 || dow === 2) && pauze && h >= 12 && !mine.includes('wandelen') && !mine.includes('padel')) return { id: 'wandel-padel', text: 'Vandaag geen padel maar wandelen. Al gelopen? Vink het even af.' };
+  if ((dow === 0 || dow === 2) && !pauze && h >= 12 && !mine.includes('padel')) return { id: 'padel', text: '¿Qué tal el pádel? Gespeeld vandaag? Vink het even af.' };
   if (!mine.length && h >= 17) return { id: 'bewegen', text: 'Heb je vandaag al bewogen? Een wandeling in de bergen telt ook.' };
   return null;
 }

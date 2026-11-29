@@ -5,6 +5,7 @@
 // Opbouw per twee weken en de geschiedenis staan in localStorage op het toestel. Klaar = Kracht afgevinkt in sport_log.
 
 import { SPORT, MIN_KINDS, streakHtml } from './gezond.js';
+import { padelPauze } from './padel.js';
 
 // ---------- Poppetje ----------
 // Zijaanzicht, kijkt naar rechts. Hoeken in graden.
@@ -244,6 +245,8 @@ export function mountKettlebell(ctx) {
   // Weekidee: maandag = 0. Padel staat vast op ma en wo van 11 tot 12.
   const WEEK = [['Padel', '11–12 uur'], ['Kettlebell dag A', 'plus buik en rug'], ['Padel', '11–12 uur'], ['Wandelen of fietsen', 'de bergen in, 45 min of meer'],
     ['Kettlebell dag B', 'plus buik en rug'], ['Hardlopen', 'op het strand, of dag C'], ['Rustig aan', 'een wandeling telt ook']];
+  // In een padelpauze (padel.js) staat er op ma en wo wandelen
+  const weekIdee = today => padelPauze(today) ? WEEK.map(w => w[0] === 'Padel' ? ['Wandelen', '11–12 uur, padel staat even op pauze'] : w) : WEEK;
   function moveHtml() {
     const today = ctx.today(), sport = ctx.getSport(), mine = sport.filter(r => r.day === today).map(r => r.kind);
     const dow = (new Date(today + 'T12:00').getDay() + 6) % 7;
@@ -257,7 +260,7 @@ export function mountKettlebell(ctx) {
         <svg viewBox="0 0 24 24">${s.i}</svg><b>${esc(s.n)}</b><small>${esc(s.x)}</small><span class="gz-ok">✓</span></button>`).join('')}</div>
       ${minRows}
       ${streakHtml(sport, today)}
-      <details class="kb-week"><summary>📅 Weekidee</summary><ol>${WEEK.map(([a, b], i) => `<li class="${i === dow ? 'now' : ''}"><b>${['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'][i]}</b><span>${esc(a)}<small>${esc(b)}</small></span></li>`).join('')}</ol>
+      <details class="kb-week"><summary>📅 Weekidee</summary><ol>${weekIdee(today).map(([a, b], i) => `<li class="${i === dow ? 'now' : ''}"><b>${['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'][i]}</b><span>${esc(a)}<small>${esc(b)}</small></span></li>`).join('')}</ol>
         <p class="mut">Minstens 3 dagen per week bewegen houdt je streak vast. Kracht 2 keer per week is genoeg.</p></details>
     </div>`;
   }

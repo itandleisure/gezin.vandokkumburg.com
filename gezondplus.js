@@ -1,6 +1,8 @@
 // Extra hulpmiddelen op het tabblad Gezond: waterteller, snackkaart, trainingskaart en mijlpalen.
 // (Het weekoverzicht op zondag is een pushmelding: zie supabase/functions/gezond-push.)
 // Water en snacks staan per dag in health_day (alleen eigen gegevens); de laatst gevierde mijlpaal in health_settings.milestone_kg.
+import { isPadelDag, isWandelDag } from './padel.js';
+
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kgf = n => Number(n).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -49,6 +51,7 @@ export const TRAININGS = [
     tip: 'Goed voor je rug na een dag kantoorwerk.' }
 ];
 // Per weekdag (0 = maandag). Ma en wo is padel, zondag rustig.
+// In een padelpauze (padel.js) is het op ma en wo wandelen; daar is ook geen extra training nodig.
 const PLAN = [null, 'kb-basis', null, 'lm-pump', 'kb-emom', 'lm-cardio', 'kb-core'];
 const TRAIN = Object.fromEntries(TRAININGS.map(t => [t.k, t]));
 
@@ -67,7 +70,7 @@ export const reached = (list, kg) => list.filter(m => kg <= m + 1e-9).pop() ?? n
 export function extrasHtml({ day, today, dow, info, days, sport, settings, minKg, startKg, goal, openTrain }) {
   const water = info?.water ?? 0, wgoal = Number(settings?.water_goal ?? 8);
   const snacks = info?.snacks || {}, budget = Number(settings?.snack_kcal ?? 400), used = snackKcal(snacks), left = budget - used;
-  const isToday = day === today, padel = dow === 0 || dow === 2;
+  const isToday = day === today, padel = isPadelDag(day), wandel = isWandelDag(day);
   const wTxt = water >= wgoal ? `${water} glazen. Doel gehaald!` : `${water} van ${wgoal} glazen`;
   const glasses = Array.from({ length: Math.max(wgoal, water) }, (_, i) =>
     `<button class="gp-glass${i < water ? ' on' : ''}" data-water="${i < water && i === water - 1 ? i : i + 1}" aria-label="${i + 1} ${i ? 'glazen' : 'glas'}"><svg viewBox="0 0 24 32"><path class="gp-fill" d="M5 13h14l-1.6 15H6.6z"/><path class="gp-cup" d="M3 3h18l-2.5 26h-13z"/></svg></button>`).join('');
@@ -80,6 +83,7 @@ export function extrasHtml({ day, today, dow, info, days, sport, settings, minKg
     <ul>${t.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
     <p class="gp-tip mut">${esc(t.tip)}</p></details>`;
   const trainHead = padel && !todayT ? `<p class="gp-sub">${isToday ? 'Vandaag' : 'Deze dag'} is padel, dus geen extra training nodig. Wil je toch iets? Kies hieronder.</p>`
+    : wandel && !todayT ? `<p class="gp-sub">Padel staat even op pauze. ${isToday ? 'Vandaag' : 'Deze dag'} wandel je van 11 tot 12, dus geen extra training nodig. Wil je toch iets? Kies hieronder.</p>`
     : dow === 6 && !todayT ? '' : `<p class="gp-sub">${isToday ? 'Voor vandaag' : 'Voor deze dag'}:</p>`;
   const others = TRAININGS.filter(t => t !== todayT);
 
@@ -149,7 +153,7 @@ export function extrasHtml({ day, today, dow, info, days, sport, settings, minKg
       <h3 class="gz-h3">🏋️ Trainingskaart</h3>
       ${trainHead}
       ${todayT ? card(todayT, openTrain !== false) : ''}
-      ${todayT || padel ? `<button class="btn ${krachtOn ? 'done' : 'primary'} gp-did" data-did="1">${krachtOn ? 'Gedaan ✓' : 'Gedaan! Vink kracht af'}</button>` : '<p class="gp-sub">Zondag is rustdag. Een wandeling in de bergen of een rondje over het strand is genoeg.</p>'}
+      ${todayT || padel || wandel ? `<button class="btn ${krachtOn ? 'done' : 'primary'} gp-did" data-did="1">${krachtOn ? 'Gedaan ✓' : 'Gedaan! Vink kracht af'}</button>` : '<p class="gp-sub">Zondag is rustdag. Een wandeling in de bergen of een rondje over het strand is genoeg.</p>'}
       <a class="btn gp-kb" href="#sporten">🏋️ Sporten: kettlebell-schema met plaatjes en timer</a>
       <details class="gp-more"><summary>${todayT ? 'Andere sessies' : 'Alle sessies'}</summary>${others.map(t => card(t, false)).join('')}</details>
     </div>
