@@ -518,10 +518,15 @@ dialog h2{margin:0 0 14px;font-size:22px}
 
 /* Dagvragen */
 .dv-intro{margin:0 0 12px;line-height:1.45}
-.dv-list{display:grid;gap:12px;margin-bottom:14px}
-.dv-q{border-left:5px solid var(--terra)}
-.dv-q small{color:var(--blue);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
-.dv-q p{margin:6px 0 0;font-size:20px;line-height:1.4;font-weight:600}
+.dv-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;align-items:start}
+.dv-col{display:grid;gap:10px;min-width:0}
+.dv-col h3{margin:0;font-size:17px;color:var(--blue);display:grid;gap:1px}
+.dv-col h3 small{font-size:12px;color:var(--mut);font-weight:400}
+.dv-q{border-left:5px solid var(--terra);padding:12px 10px;margin:0}
+.dv-col1 .dv-q{border-left-color:var(--blue)}
+.dv-q small{color:var(--blue);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;overflow-wrap:anywhere}
+.dv-q p{margin:6px 0 0;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:break-word}
+@media (min-width:600px){.dv-q p{font-size:19px}.dv-q{padding:14px 16px}}
 .dv-back{display:block;margin:-6px auto 14px}
 .dv-set{display:grid;gap:12px;margin-top:6px}
 .dv-row{display:flex;margin:0;align-items:center;justify-content:space-between;gap:12px;min-height:44px}

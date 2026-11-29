@@ -1,6 +1,7 @@
-// Tegel Dagvragen (onder Meer): elke dag 3 verdiepende vragen uit 3 verschillende thema's, om meer bij je gevoel te komen.
+// Tegel Dagvragen (onder Meer): elke dag 6 verdiepende vragen, om meer bij je gevoel te komen:
+// links 3 voor jezelf, rechts 3 om aan een ander te stellen (bijv. je partner), samen uit alle 6 thema's.
 // Geen antwoordveld en geen opslag van antwoorden: je beantwoordt ze zelf, buiten de app.
-// De vragen staan in dagvragen.json. De melding (standaard 21:00) stuurt gezond-push, met dezelfde keuze van vragen (`pick()`).
+// De vragen staan in dagvragen.json. De melding (standaard 21:00) stuurt gezond-push, met dezelfde keuze van vragen voor jezelf (`pick()`, kant 0).
 // Instelling per persoon in `dagvraag_prefs` (push aan/uit, uur), alleen van jezelf (RLS).
 const TZ = 'Europe/Madrid';
 export const HOURS = [7, 8, 12, 18, 19, 20, 21, 22];
@@ -11,18 +12,21 @@ export function today() {
 }
 
 // Zelfde rekenwijze als in supabase/functions/gezond-push/index.ts (pickDagvragen). Pas je dit aan, doe het daar ook.
-// Dag n krijgt de thema's n, n+1 en n+3 (mod 6): elk thema komt 3 keer per 6 dagen voorbij.
-// Per thema schuift de vraag één plek op bij elke keer dat het thema aan de beurt is; `extra` = "Andere vragen".
-export function pick(themas, day, extra = 0) {
+// Dag n krijgt voor jezelf (kant 0) de thema's n, n+1 en n+3 (mod 6): elk thema komt 3 keer per 6 dagen voorbij.
+// Kant 1 ("aan een ander") krijgt de andere 3 thema's (n+2, n+4, n+5), dus samen elke dag alle 6 en nooit twee keer dezelfde vraag.
+// Per thema schuift de vraag één plek op bij elke keer dat het thema aan die kant aan de beurt is; `extra` = "Andere vragen".
+// Kant 1 begint halverwege de lijst, zodat hij niet dezelfde vragen volgt als kant 0. De melding gebruikt alleen kant 0.
+export function pick(themas, day, extra = 0, side = 0) {
   const T = themas.length, n = Math.round(Date.parse(day + 'T12:00:00Z') / 864e5);
-  const set = m => [((m % T) + T) % T, (((m + 1) % T) + T) % T, (((m + 3) % T) + T) % T];
+  const mod = (a, b) => ((a % b) + b) % b;
+  const own = m => [mod(m, T), mod(m + 1, T), mod(m + 3, T)];
+  const set = side ? m => [mod(m + 2, T), mod(m + 4, T), mod(m + 5, T)] : own;
   const ids = set(n).sort((a, b) => a - b);
   return ids.map(t => {
-    const start = n - (((n % 6) + 6) % 6);
     let occ = 3 * Math.floor(n / 6);
-    for (let m = start; m < n; m++) if (set(m).includes(t)) occ++;
-    const qs = themas[t].vragen;
-    return { thema: themas[t].naam, vraag: qs[(((occ + extra * 7) % qs.length) + qs.length) % qs.length] };
+    for (let m = n - mod(n, 6); m < n; m++) if (set(m).includes(t)) occ++;
+    const qs = themas[t].vragen, shift = side ? Math.floor(qs.length / 2) : 0;
+    return { thema: themas[t].naam, vraag: qs[mod(occ + extra * 7 + shift, qs.length)] };
   });
 }
 
@@ -46,14 +50,16 @@ export function mountDagvragen(ctx) {
   function render() {
     if (failed) { root.innerHTML = '<p class="empty">De vragen konden niet worden geladen. Probeer het zo nog eens.</p>'; return; }
     if (!data) { root.innerHTML = '<p class="empty">Even laden…</p>'; return; }
-    const extra = getExtra(), qs = pick(data, today(), extra), p = ctx.getPrefs();
+    const extra = getExtra(), p = ctx.getPrefs();
+    const col = (side, title, sub) => `<div class="dv-col dv-col${side}"><h3>${title}<small>${sub}</small></h3>
+      ${pick(data, today(), extra, side).map(q => `<div class="card dv-q"><small>${esc(q.thema)}</small><p>${esc(q.vraag)}</p></div>`).join('')}</div>`;
     const on = !!p?.push, hour = p?.at_hour ?? 21;
-    root.innerHTML = `<p class="mut dv-intro">Neem even de tijd. Lees een vraag, sluit je ogen en kijk wat er als eerste opkomt, nog voordat je gaat nadenken.</p>
-      <div class="dv-list">${qs.map((q, i) => `<div class="card dv-q"><small>${i + 1} · ${esc(q.thema)}</small><p>${esc(q.vraag)}</p></div>`).join('')}</div>
+    root.innerHTML = `<p class="mut dv-intro">Neem even de tijd. Lees een vraag, sluit je ogen en kijk wat er als eerste opkomt, nog voordat je gaat nadenken. Rechts staan drie vragen om aan een ander te stellen, bijvoorbeeld je partner.</p>
+      <div class="dv-list">${col(0, 'Voor jezelf', 'Stil voor jezelf')}${col(1, 'Voor een ander', 'Om hardop te vragen')}</div>
       <button class="btn wide" data-act="other">Andere vragen</button>
       ${extra ? '<button class="btn link dv-back" data-act="back">Terug naar de vragen van vandaag</button>' : ''}
       ${ctx.isMissing() ? '<p class="mut dv-set">De melding kan aan zodra de database klaar is.</p>' : `<div class="card dv-set">
-        <label class="dv-row"><span><b>Melding elke dag</b><small>Met de 3 vragen erin. Alleen op je eigen telefoon.</small></span>
+        <label class="dv-row"><span><b>Melding elke dag</b><small>Met de 3 vragen voor jezelf erin. Alleen op je eigen telefoon.</small></span>
           <input type="checkbox" class="dv-switch" data-act="push" ${on ? 'checked' : ''} aria-label="Melding elke dag"></label>
         <label class="dv-row"><span><b>Hoe laat?</b><small>Spaanse tijd</small></span>
           <select data-act="hour" ${on ? '' : 'disabled'}>${HOURS.map(h => `<option value="${h}" ${h === hour ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></label>

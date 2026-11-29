@@ -1,5 +1,5 @@
 {
-  "_uitleg": "Dagvragen: elke dag 3 vragen uit 3 verschillende thema's. Zelf geschreven, niet uit een boek. Nieuwe vragen achteraan per thema toevoegen. Wordt gelezen door dagvragen.js (de tegel) en door de edge function gezond-push (de melding om 21:00).",
+  "_uitleg": "Dagvragen: elke dag 6 vragen, 3 voor jezelf en 3 om aan een ander te stellen, samen uit alle 6 thema's. Zelf geschreven, niet uit een boek. Nieuwe vragen achteraan per thema toevoegen. Wordt gelezen door dagvragen.js (de tegel) en door de edge function gezond-push (de melding, alleen de 3 voor jezelf).",
   "themas": [
     {
       "naam": "Familie van herkomst",
@@ -18,7 +18,17 @@
         "Welke gewoonte uit je familie wil je doorgeven aan je eigen kinderen?",
         "Van welk familielid had je als kind graag meer willen weten?",
         "Welk beroep, welk geloof of welke plek was belangrijk in je familie? Wat doet dat nog met jou?",
-        "Waar voel je je verbonden met de plek waar je familie vandaan komt, nu je in Spanje woont?"
+        "Waar voel je je verbonden met de plek waar je familie vandaan komt, nu je in Spanje woont?",
+        "Welk gerecht uit je jeugd roept meteen een gevoel van thuis op? Wie maakte het?",
+        "Wat wist je als kind al over je familie, zonder dat iemand het je had verteld?",
+        "Welke spullen uit je familie bewaar je, en waarom juist die?",
+        "Hoe werd er in je familie omgegaan met ruzie?",
+        "Wie in je familie had het zwaar, en hoe merkte jij dat als kind?",
+        "Welke droom van je ouders of grootouders is nooit uitgekomen?",
+        "Wat zou je je grootouders willen vragen als dat nog kon?",
+        "Hoe werd er in je familie gesproken over geld, werk en succes?",
+        "Welke feestdag uit je jeugd voelt nog warm, en welke juist niet?",
+        "Wat zou je familie zeggen als ze nu zagen hoe je leeft?"
       ]
     },
     {
@@ -38,7 +48,17 @@
         "Is er iemand in je gezin van herkomst die geen goede plek kreeg? Hoe merk je dat?",
         "Hoe voelt het om vader te zijn in plaats van zoon?",
         "In welke situatie voel je je klein, alsof je weer kind bent?",
-        "Waar mag je in je gezin gewoon zijn wie je bent, zonder iets te hoeven doen?"
+        "Waar mag je in je gezin gewoon zijn wie je bent, zonder iets te hoeven doen?",
+        "Wanneer voelde je je als kind trots op jezelf? Wie zag dat?",
+        "Wat mocht jij als kind niet, wat je broers of zussen wel mochten, of andersom?",
+        "Hoe werd jij getroost toen je klein was?",
+        "Wie maakte er vroeger thuis de beslissingen, en hoe voelde dat?",
+        "Welke plek neem je in als de hele familie bij elkaar is?",
+        "Wat had je als kind graag vaker gedaan samen met je vader of moeder?",
+        "Waar ben je in je gezin nu degene die alles regelt?",
+        "Wanneer voelde je je vroeger thuis een buitenstaander?",
+        "Wat geef je je eigen kinderen wat jij zelf hebt gemist?",
+        "Wie in je gezin begrijpt jou zonder woorden?"
       ]
     },
     {
@@ -58,7 +78,17 @@
         "Wat zou je je ouders willen bedanken, gewoon omdat ze je het leven gaven?",
         "Hoe toonde je vader zijn gevoelens, en hoe toonde je moeder ze?",
         "Welke verwachting van je ouders draag je nog steeds mee?",
-        "Als je je ouders achter je voelt staan, waar in je lichaam merk je dat?"
+        "Als je je ouders achter je voelt staan, waar in je lichaam merk je dat?",
+        "Welke herinnering aan je vader maakt je aan het glimlachen?",
+        "Welke herinnering aan je moeder maakt je aan het glimlachen?",
+        "Wat heb je je ouders nooit verteld?",
+        "Hoe zag een gewone zondag eruit bij jullie thuis?",
+        "Waar was je vader trots op? Waar was je moeder trots op?",
+        "Wat vond je als kind moeilijk aan je vader, en zie je dat nu anders?",
+        "Wat vond je als kind moeilijk aan je moeder, en zie je dat nu anders?",
+        "Hoe gingen je ouders om met verdriet of tegenslag?",
+        "Welke zin van je vader of moeder hoor je nog in je hoofd?",
+        "Als je ouders nu naast je zaten, wat zou je dan voelen?"
       ]
     },
     {
@@ -78,7 +108,17 @@
         "Bij wie in je familie sta je stilletjes aan de kant, en waarom?",
         "Welk patroon zie je terugkomen bij jou, je ouders en je grootouders?",
         "Wat zou je willen teruggeven aan wie het toebehoort, met respect?",
-        "Wat mag je je kinderen meegeven zonder dat ze iets van jou hoeven te dragen?"
+        "Wat mag je je kinderen meegeven zonder dat ze iets van jou hoeven te dragen?",
+        "Welke mening heb je van huis uit meegekregen, die eigenlijk niet van jou is?",
+        "Wanneer zeg je sorry terwijl je niets fout hebt gedaan?",
+        "Wie heb je ooit in de steek gelaten gevoeld, en wie liet jou in de steek?",
+        "Waar voel je je schuldig als het jou goed gaat?",
+        "Welke familieregel over werken of hard zijn draag je nog mee?",
+        "Waar kies je voor de vrede, ook als dat jou iets kost?",
+        "Wat zou je doen als niemand in je familie er iets van zou vinden?",
+        "Welke ruzie of breuk in je familie draag je nog met je mee?",
+        "Waarin ben je trouw aan je ouders op een manier die je goed doet?",
+        "Wat zou je willen afsluiten, zodat je kinderen het niet hoeven te dragen?"
       ]
     },
     {
@@ -98,7 +138,17 @@
         "Hoe voelt je lichaam na het padellen of een wandeling in de bergen, behalve moe?",
         "Als je gevoel van vandaag een kleur of een weer had, welke zou dat zijn?",
         "Waar in je lichaam voel je angst, en wat zou die angst nodig hebben?",
-        "Wat heeft je lichaam vandaag van je nodig: rust, beweging, warmte of iets anders?"
+        "Wat heeft je lichaam vandaag van je nodig: rust, beweging, warmte of iets anders?",
+        "Hoe voelen je schouders nu? Laat ze eens zakken. Wat verandert er?",
+        "Wat voel je in je keel als je iets spannends moet zeggen?",
+        "Wanneer heb je vandaag even stilgestaan en echt geademd?",
+        "Hoe voelt je lichaam als je in de zon zit of naar de zee kijkt?",
+        "Waar in je lichaam voel je liefde als je aan je kinderen denkt?",
+        "Wat doet je lichaam als je moe bent, maar toch doorgaat?",
+        "Welk gevoel komt er op als je je ogen sluit en aan vanavond denkt?",
+        "Wanneer voelde je je vandaag gehaast? Wat deed je ademhaling toen?",
+        "Welk deel van je lichaam vraagt al een tijd om aandacht?",
+        "Hoe voelt het om even helemaal niets te doen?"
       ]
     },
     {
@@ -118,7 +168,17 @@
         "Wat zou je anders doen als je meer op je gevoel en minder op je verstand vertrouwde?",
         "Met wie heb je nog iets uit te praten?",
         "Wat ging er vandaag goed tussen jou en je kinderen?",
-        "Wat neem je mee van vandaag, en wat mag je laten liggen?"
+        "Wat neem je mee van vandaag, en wat mag je laten liggen?",
+        "Wie heeft jou deze week geholpen, misschien zonder het te weten?",
+        "Wanneer heb je vandaag echt geluisterd naar iemand?",
+        "Welke vriendschap zou je meer aandacht willen geven?",
+        "Wat maakt je partner aan het lachen, en wanneer deed je dat laatst?",
+        "Waar heb je vandaag geduld gehad, en waar niet?",
+        "Met welke buur of dorpsgenoot in Cómpeta voel je een klik? Waarom?",
+        "Wat heb je nodig om je deze week rustiger te voelen?",
+        "Welk compliment heb je onlangs gekregen, en kon je het aannemen?",
+        "Wat zou je partner over jouw dag willen weten?",
+        "Waar kijk je morgen naar uit?"
       ]
     }
   ]
