@@ -863,3 +863,13 @@ small.down,.fin-amt.down{color:var(--terra)}
 .doc-view .dv-pdf svg{width:40px;height:40px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
 .doc-view .dv-pdf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#333}
 .doc-view .dv-pdf b{flex:none;background:#1d4e89;color:#fff;border-radius:10px;padding:10px 14px}
+.doc-pick{margin:2px 0 10px}
+.rc.doc .tick{flex:none;margin-left:6px}
+.rc.doc.picked{outline:2px solid var(--blue);outline-offset:-2px}
+.rc.doc.picked .tick span{background:var(--ok);border-color:var(--ok)}
+.rc.doc.picked .tick svg{opacity:1}
+.doc-bar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:8px;padding:10px;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.15)}
+.doc-bar .btn{flex:1;padding-left:8px;padding-right:8px}
+.doc-bar .btn.primary{flex:2}
+.doc-share .ds-status{color:#fff;font-size:16px;line-height:1.45;margin:0}
+.doc-share .ds-share{min-height:56px;font-size:18px}

@@ -3,6 +3,8 @@
 // pad `<id>/<uuid>.jpg|pdf`, getoond via tijdelijke links (createSignedUrls, 10 minuten). Zie supabase/schema.sql.
 // Per document een verloopdatum (optioneel): binnen remind_days staat hij bovenaan, en gezond-push stuurt een seintje.
 
+import { toJpeg, makePdf } from './pdfmaken.js';
+
 const BUCKET = 'documenten';
 const MAX_PX = 2200;                 // scherp genoeg om een paspoort of polis te lezen
 const MAX_MB = 10;
@@ -56,6 +58,7 @@ const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
 
 const ICON_DOC = '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/></svg>';
 const ICON_PDF = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><text x="12.5" y="17" font-size="6" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">PDF</text></svg>';
+const ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const ICON_EDIT = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
 // ctx: { root, sb, esc, run, toast, openDialog, load, getItems, getPeople, isMissing }
@@ -63,10 +66,15 @@ export function mountDocumenten(ctx) {
   const { root, sb, esc, run, toast } = ctx;
   root.innerHTML = `<div class="row2"><input type="search" id="docSearch" placeholder="Zoeken" aria-label="Zoeken in documenten">
     <button class="btn primary" data-act="new">Document toevoegen</button></div>
-    <div class="chips task-who" id="docWho" role="group" aria-label="Van wie"></div><div class="list" id="docList"></div>`;
+    <div class="chips task-who" id="docWho" role="group" aria-label="Van wie"></div>
+    <button class="btn wide doc-pick" data-act="pick">Kies documenten om te delen als pdf</button>
+    <div class="list" id="docList"></div>
+    <div class="doc-bar" id="docBar" hidden><button class="btn" data-act="pickall">Alles</button><button class="btn" data-act="pickoff">Annuleren</button><button class="btn primary" data-act="pickshare">Delen als pdf</button></div>`;
   const list = root.querySelector('#docList'), search = root.querySelector('#docSearch'), who = root.querySelector('#docWho');
   const urls = new Map();   // pad -> { url, exp }
   let person = localStorage.getItem(PREF) || '';
+  let picking = false; const picked = new Set();   // kiezen om samen te delen (bijv. alle paspoorten voor een reis)
+  const bar = root.querySelector('#docBar'), pickBtn = root.querySelector('.doc-pick');
 
   // Gezinsleden: uit Financieel/Taken (getPeople) plus wie al documenten heeft; Samen achteraan
   function people() {
@@ -77,6 +85,14 @@ export function mountDocumenten(ctx) {
   function row(r) {
     const st = status(r), fs = files(r), first = fs[0];
     const thumb = !first ? ICON_DOC : first.type === 'pdf' ? ICON_PDF : `<img alt="" data-path="${esc(first.path)}">`;
+    if (picking) {
+      const on = picked.has(r.id);
+      return `<div class="rc doc ${st}${on ? ' picked' : ''}" data-id="${esc(r.id)}">
+      <button class="tick" data-act="toggle" aria-pressed="${on}" aria-label="${on ? 'Niet delen' : 'Delen'}: ${esc(r.title)}"><span>${ICON_CHECK}</span></button>
+      <button class="txt" data-act="toggle"><b>${esc(r.title)}</b>
+        <small>${fs.length ? `${fs.length} ${fs.length === 1 ? 'bestand' : 'bestanden'}` : 'Nog geen foto of pdf'}${r.expires_on ? ' · geldig tot ' + esc(fmt(r.expires_on)) : ''}</small></button>
+    </div>`;
+    }
     return `<div class="rc doc ${st}" data-id="${esc(r.id)}">
       <button class="rc-photo" data-act="view" aria-label="${fs.length ? 'Openen' : 'Foto of pdf toevoegen'}: ${esc(r.title)}">${thumb}${fs.length > 1 ? `<i class="doc-n">${fs.length}</i>` : ''}</button>
       <button class="txt" data-act="view"><b>${esc(r.title)}</b>
@@ -93,6 +109,10 @@ export function mountDocumenten(ctx) {
     if (person && !ps.includes(person)) person = '';
     who.innerHTML = ps.length > 1 ? ['', ...ps].map(p => `<button class="chip${person === p ? ' on' : ''}" data-act="who" data-p="${esc(p)}" aria-pressed="${person === p}">${esc(p || 'Iedereen')}</button>`).join('') : '';
     const items = ctx.getItems();
+    pickBtn.hidden = picking || !items.some(r => files(r).length);
+    bar.hidden = !picking;
+    const pb = bar.querySelector('[data-act=pickshare]');
+    pb.textContent = picked.size ? `Delen als pdf (${picked.size})` : 'Delen als pdf'; pb.disabled = !picked.size;
     if (!items.length) { list.innerHTML = '<p class="empty">Nog geen documenten. Maak een foto van je paspoort, NIE of rijbewijs (voor- en achterkant), of kies een pdf van je verzekering. Dan heb je ze altijd bij de hand, ook bij de gestoría of het consultorio.</p>'; return; }
     const q = search.value.trim().toLowerCase();
     const all = items.filter(r => (!person || r.person === person) && (!q || [r.title, r.kind, r.person, r.doc_number, r.note].join(' ').toLowerCase().includes(q)));
@@ -136,12 +156,53 @@ export function mountDocumenten(ctx) {
       <div class="dv-files">${fs.map((f, i) => f.type === 'pdf'
         ? `<a class="dv-pdf" href="${esc(get(f.path))}" target="_blank" rel="noopener">${ICON_PDF}<span>${esc(f.name || 'Document ' + (i + 1))}</span><b>Open pdf</b></a>`
         : `<a class="dv-img" href="${esc(get(f.path))}" target="_blank" rel="noopener"><img src="${esc(get(f.path))}" alt="${esc(r.title)}, ${i + 1} van ${fs.length}"></a>`).join('')}</div>
-      <div class="pv-bar"><button class="btn" type="button" data-x="edit">Bewerken</button><button class="btn primary" type="button" data-x="close">Sluiten</button></div>`;
+      <div class="pv-bar"><button class="btn" type="button" data-x="edit">Bewerken</button><button class="btn" type="button" data-x="share">Delen als pdf</button><button class="btn primary" type="button" data-x="close">Sluiten</button></div>`;
     ov.addEventListener('click', e => {
       const b = e.target.closest('[data-x]'); if (!b) return;
-      ov.remove(); if (b.dataset.x === 'edit') edit(r);
+      ov.remove(); if (b.dataset.x === 'edit') edit(r); if (b.dataset.x === 'share') share([r]);
     });
     document.body.appendChild(ov);
+  }
+
+  // Delen als pdf: foto's van alle gekozen documenten samen in één pdf (elk op een eigen pagina met de naam erboven);
+  // bestaande pdf's gaan los mee. Eerst klaarzetten, dan pas de knop Delen: iOS wil dat delen direct na een tik gebeurt.
+  async function share(docs) {
+    docs = docs.filter(r => files(r).length);
+    if (!docs.length) { toast('Er zit nog geen foto of pdf bij'); return; }
+    const name = (docs.length === 1 ? docs[0].title : `Documenten ${new Date().toLocaleDateString('nl-NL')}`).replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80);
+    const ov = document.createElement('div');
+    ov.className = 'photo-view doc-view doc-share'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Delen als pdf');
+    ov.innerHTML = `<div class="dv-head"><b>Delen als pdf</b><small>${esc(docs.map(r => r.title).join(', '))}</small></div>
+      <div class="dv-files"><p class="ds-status">Pdf maken…</p></div>
+      <div class="pv-bar"><button class="btn primary" type="button" data-x="close">Sluiten</button></div>`;
+    const urlsMade = [];
+    ov.addEventListener('click', e => { if (e.target.closest('[data-x=close]')) { ov.remove(); urlsMade.forEach(u => URL.revokeObjectURL(u)); } });
+    document.body.appendChild(ov);
+    const box = ov.querySelector('.dv-files');
+    try {
+      const pages = [], out = [];
+      for (const r of docs) {
+        const fs = files(r), imgs = fs.filter(f => f.type !== 'pdf');
+        for (const [i, f] of fs.entries()) {
+          const { data, error } = await sb.storage.from(BUCKET).download(f.path);
+          if (error || !data) throw new Error('downloaden mislukt');
+          if (f.type === 'pdf') out.push(new File([data], `${r.title.replace(/[\\/:*?"<>|]+/g, '-')}${fs.filter(x => x.type === 'pdf').length > 1 ? ' ' + (i + 1) : ''}.pdf`, { type: 'application/pdf' }));
+          else pages.push({ title: r.title + (imgs.length > 1 ? ` (${imgs.indexOf(f) + 1}/${imgs.length})` : '') + (r.doc_number ? ` · nr. ${r.doc_number}` : ''), img: await toJpeg(data) });
+        }
+      }
+      if (pages.length) out.unshift(new File([makePdf(pages)], name + '.pdf', { type: 'application/pdf' }));
+      const canShare = navigator.canShare && navigator.canShare({ files: out });
+      box.innerHTML = `<p class="ds-status">Klaar: ${out.length === 1 ? '1 pdf' : out.length + " pdf's"}${pages.length ? ` met ${pages.length} ${pages.length === 1 ? 'pagina' : "pagina's"} foto` : ''}.
+        ${canShare ? 'Tik op Delen voor Mail, WhatsApp of "Bewaar in Bestanden". Vanuit Bestanden kun je hem op een website uploaden, bijvoorbeeld bij het boeken van een reis.' : 'Open de pdf en bewaar of deel hem vanuit daar.'}</p>`
+        + (canShare ? '<button class="btn primary wide ds-share" type="button">Delen</button>' : '')
+        + out.map(f => { const u = URL.createObjectURL(f); urlsMade.push(u); return `<a class="dv-pdf" href="${u}" target="_blank" rel="noopener" download="${esc(f.name)}">${ICON_PDF}<span>${esc(f.name)}</span><b>Open</b></a>`; }).join('');
+      const sh = box.querySelector('.ds-share');
+      if (sh) sh.addEventListener('click', async () => {
+        try { await navigator.share({ files: out, title: name }); } catch (err) { if (err && err.name !== 'AbortError') toast('Delen lukte niet, probeer Open'); }
+      });
+    } catch (err) {
+      box.innerHTML = `<p class="ds-status">De pdf maken lukte niet (${esc(err.message || err)}). Probeer het nog eens.</p>`;
+    }
   }
 
   async function upload(id, file) {
@@ -202,7 +263,16 @@ export function mountDocumenten(ctx) {
     const el = e.target.closest('[data-act]'); if (!el) return;
     if (el.dataset.act === 'new') { if (ctx.isMissing()) { toast('De database is nog niet klaar voor documenten'); return; } edit(); return; }
     if (el.dataset.act === 'who') { person = el.dataset.p; localStorage.setItem(PREF, person); render(); return; }
+    if (el.dataset.act === 'pick') { picking = true; picked.clear(); render(); return; }
+    if (el.dataset.act === 'pickoff') { picking = false; picked.clear(); render(); return; }
+    if (el.dataset.act === 'pickall') {
+      const vis = [...list.querySelectorAll('.rc[data-id]')].map(x => x.dataset.id);
+      const all = vis.every(id => picked.has(id));
+      vis.forEach(id => all ? picked.delete(id) : picked.add(id)); render(); return;
+    }
+    if (el.dataset.act === 'pickshare') { const docs = ctx.getItems().filter(r => picked.has(r.id)); picking = false; picked.clear(); render(); share(docs); return; }
     const r = ctx.getItems().find(x => x.id === el.closest('.rc')?.dataset.id); if (!r) return;
+    if (el.dataset.act === 'toggle') { picked.has(r.id) ? picked.delete(r.id) : picked.add(r.id); render(); return; }
     if (el.dataset.act === 'view') view(r);
     if (el.dataset.act === 'edit') edit(r);
   });
