@@ -555,3 +555,43 @@ end $$;
 -- (until_date: na die dag verdwijnt de taak uit de lijst en uit de meldingen). gezond-push stuurt de melding (runTaakTijd()).
 alter table public.tasks add column if not exists remind_at time;
 alter table public.tasks add column if not exists until_date date;
+
+-- ---------- Documenten: paspoorten, NIE/TIE, rijbewijzen, zorgpassen, verzekeringen (gevoelig) ----------
+-- Gedeeld met het gezin, alleen na inloggen. Per document één of meer bestanden (foto's of pdf) in de private bucket 'documenten'.
+-- Optioneel een verloopdatum; gezond-push stuurt remind_days vooraf een seintje (runDocs()), zonder documentnummer.
+create table if not exists public.documents (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (length(title) between 1 and 120),
+  kind text not null default 'Overig',             -- Paspoort, ID-kaart, NIE / TIE, Rijbewijs, Zorgpas, Verzekering, ...
+  person text not null default 'Samen',            -- gezinslid (naam) of Samen
+  doc_number text not null default '',
+  expires_on date,
+  remind_days smallint not null default 90 check (remind_days between 0 and 365),   -- 0 = geen seintje
+  files jsonb not null default '[]'::jsonb,        -- [{ path, type: 'image'|'pdf', name }]
+  note text not null default '',
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz default now()
+);
+grant select, insert, update, delete on public.documents to authenticated;
+revoke all on public.documents from anon;
+grant select on public.documents to service_role;
+alter table public.documents enable row level security;
+drop policy if exists "alleen gezin" on public.documents;
+create policy "alleen gezin" on public.documents for all to authenticated using (true) with check (true);
+do $$ begin
+  alter publication supabase_realtime add table public.documents;
+exception when duplicate_object then null;
+end $$;
+
+-- Aparte private bucket 'documenten' (max 10 MB, foto's en pdf). Alleen ingelogde gezinsleden; tonen via tijdelijke links.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('documenten', 'documenten', false, 10485760, array['image/jpeg','image/png','image/webp','image/heic','application/pdf'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "documenten: gezin lezen" on storage.objects;
+create policy "documenten: gezin lezen" on storage.objects for select to authenticated using (bucket_id = 'documenten');
+drop policy if exists "documenten: gezin schrijven" on storage.objects;
+create policy "documenten: gezin schrijven" on storage.objects for insert to authenticated with check (bucket_id = 'documenten');
+drop policy if exists "documenten: gezin wijzigen" on storage.objects;
+create policy "documenten: gezin wijzigen" on storage.objects for update to authenticated using (bucket_id = 'documenten') with check (bucket_id = 'documenten');
+drop policy if exists "documenten: gezin verwijderen" on storage.objects;
+create policy "documenten: gezin verwijderen" on storage.objects for delete to authenticated using (bucket_id = 'documenten');

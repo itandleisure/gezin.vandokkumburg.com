@@ -18,6 +18,8 @@
 //   Alleen voor wie het aanzet in weer_prefs. Bronnen: Open-Meteo per model, net als weer.js. Opent /#weer.
 // UV: voor wie uv_push aan heeft in weer_prefs een seintje "tijd om in te smeren", een uur voordat de UV-index in Cómpeta
 //   uv_min (standaard 6) haalt. Bron: Open-Meteo (uurwaarden, gemiddelde van de modellen). Eén keer per dag, opent /#weer.
+// Documenten: vanaf 10:00 een seintje remind_days vóór de verloopdatum van een document (paspoort, NIE, rijbewijs...),
+//   en nog eens 14 dagen vooraf. Naar iedereen, zonder documentnummer (vergrendeld scherm). Opent /#documenten.
 // Geen geheimen in de code: de service-role-sleutel zet Supabase zelf in de omgeving van de functie.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -342,6 +344,37 @@ async function runLasten(subs: Sub[], owners: string[], day: string, hour: numbe
   return out;
 }
 
+// ---------- Documenten: verloopdatum ----------
+// Eerste seintje remind_days vooraf, tweede 14 dagen vooraf. In push_log als day = verloopdatum, kind doc:<id>:<stap>.
+type Doc = { id: string; title: string; expires_on: string; remind_days: number };
+function docWhen(left: number) {
+  if (left === 0) return 'vandaag';
+  if (left === 1) return 'morgen';
+  if (left < 14) return `over ${left} dagen`;
+  if (left < 70) return `over ${Math.round(left / 7)} weken`;
+  return `over ${Math.round(left / 30.4)} maanden`;
+}
+async function runDocs(subs: Sub[], owners: string[], day: string, hour: number) {
+  if (hour < 10 || hour >= 21 || !owners.length) return {};
+  const { data, error } = await db.from('documents').select('id, title, expires_on, remind_days').gt('remind_days', 0).gte('expires_on', day);
+  if (error || !data?.length) return {};   // tabel nog niet aangemaakt, of niets met een datum
+  const out: Record<string, string> = {};
+  for (const d of data as Doc[]) {
+    const left = Math.round((Date.parse(d.expires_on) - Date.parse(day)) / 864e5);
+    if (left < 0 || left > d.remind_days) continue;
+    const stap = left <= 14 && d.remind_days > 14 ? '14' : 'vooraf';
+    // Geen documentnummer in de melding: die kan op een vergrendeld scherm staan
+    const msg = { title: `🛂 ${d.title} verloopt ${docWhen(left)}`, body: 'Tijd om een nieuwe aan te vragen. Tik om het document te bekijken.', url: '/#documenten' };
+    for (const owner of owners) {
+      const { error: dup } = await db.from('push_log').insert({ owner, day: d.expires_on, kind: `doc:${d.id}:${stap}` });
+      if (dup) continue; // al gestuurd
+      for (const s of subs.filter(s => s.owner === owner)) await send(s, 'doc:' + d.id, msg);
+      out[owner] = out[owner] ? out[owner] + '+' + d.title : d.title;
+    }
+  }
+  return out;
+}
+
 // ---------- Financieel: saldi bijwerken en herinneringen ----------
 // Geen bedragen in de melding: die kan op een vergrendeld scherm staan.
 async function runFin(subs: Sub[], owners: string[], day: string, hour: number) {
@@ -542,11 +575,13 @@ async function run() {
   try { lasten = await runLasten((subs || []) as Sub[], owners, day, hour); } catch (e) { console.error('lasten', e); }
   let fin = {};
   try { fin = await runFin((subs || []) as Sub[], owners, day, hour); } catch (e) { console.error('financieel', e); }
+  let docs = {};
+  try { docs = await runDocs((subs || []) as Sub[], owners, day, hour); } catch (e) { console.error('documenten', e); }
   let regen = {};
   try { regen = await runRegen((subs || []) as Sub[], day, hour); } catch (e) { console.error('regen', e); }
   let uv = {};
   try { uv = await runUV((subs || []) as Sub[], day, hour); } catch (e) { console.error('uv', e); }
-  return { day, hour, sent: out, taakTijd, kijk, dagvraag, lasten, fin, regen, uv };
+  return { day, hour, sent: out, taakTijd, kijk, dagvraag, lasten, fin, docs, regen, uv };
 }
 
 Deno.serve(async req => {

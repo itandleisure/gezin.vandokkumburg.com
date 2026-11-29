@@ -36,6 +36,8 @@ export const SOURCES = [
     text: x => [x.title, x.kind, x.place, x.description, x.review].join(' '), title: x => x.title, sub: x => [x.kind, x.place].filter(Boolean).join(' · ') },
   { key: 'bonnetjes', n: 'Bonnetjes', view: 'bonnetjes', get: d => d.receipts,
     text: x => [x.product, x.store, x.note].join(' '), title: x => x.product, sub: x => [x.store, x.note].filter(Boolean).join(' · ') },
+  { key: 'documenten', n: 'Documenten', view: 'documenten', get: d => d.documents || [],
+    text: x => [x.title, x.kind, x.person, x.doc_number, x.note].join(' '), title: x => x.title, sub: x => [x.kind, x.person].filter(Boolean).join(' · ') },
   { key: 'lasten', n: 'Vaste lasten', view: 'lasten', get: d => d.expenses,
     text: x => [x.title, x.cat, x.note].join(' '), title: x => x.title, sub: x => [x.cat, x.note].filter(Boolean).join(' · ') }
 ];
@@ -63,7 +65,7 @@ export function mountZoeken(ctx) {
     const q = input.value;
     if (norm(q).trim().length < 2) {
       shown = [];
-      list.innerHTML = `<p class="empty">Typ minstens 2 letters. Er wordt gezocht in notities, nummers, de boodschappenlijst, recepten, cadeaus, klussen, bonnetjes en vaste lasten.</p>`;
+      list.innerHTML = `<p class="empty">Typ minstens 2 letters. Er wordt gezocht in notities, nummers, de boodschappenlijst, recepten, cadeaus, klussen, bonnetjes, documenten en vaste lasten.</p>`;
       return;
     }
     shown = searchAll(ctx.data(), q);

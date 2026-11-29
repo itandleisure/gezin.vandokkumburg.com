@@ -842,3 +842,20 @@ small.down,.fin-amt.down{color:var(--terra)}
 .ui-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .ui-acts .btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
 .ui-acts .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+
+/* Documenten: paspoort, NIE, polissen (hergebruikt .rc van Bonnetjes en .photo-view) */
+.rc.doc.gone{border-left:5px solid var(--terra)}
+.rc.doc.gone .wt span{color:var(--terra);font-weight:800}
+.rc .rc-photo{position:relative}
+.rc .doc-n{position:absolute;right:3px;bottom:3px;min-width:18px;height:18px;border-radius:9px;background:var(--blue);color:#fff;font:700 12px/18px system-ui;font-style:normal;text-align:center;padding:0 4px}
+.doc-view{grid-template-rows:auto 1fr auto}
+.doc-view .dv-head{color:#fff;padding:12px 4px 8px}
+.doc-view .dv-head b{display:block;font-size:19px}
+.doc-view .dv-head small{font-size:15px;opacity:.85}
+.doc-view .dv-num{font-family:ui-monospace,monospace;user-select:all;-webkit-user-select:all}
+.doc-view .dv-files{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.doc-view .dv-img img{width:100%;height:auto;max-height:75vh;object-fit:contain;display:block;border-radius:8px}
+.doc-view .dv-pdf{display:flex;align-items:center;gap:12px;min-height:72px;padding:12px 16px;border-radius:14px;background:#fff;color:#1d4e89;text-decoration:none;font-size:16px}
+.doc-view .dv-pdf svg{width:40px;height:40px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+.doc-view .dv-pdf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#333}
+.doc-view .dv-pdf b{flex:none;background:#1d4e89;color:#fff;border-radius:10px;padding:10px 14px}
