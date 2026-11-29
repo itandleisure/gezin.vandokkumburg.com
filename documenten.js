@@ -217,15 +217,16 @@ export function mountDocumenten(ctx) {
 
   function edit(r = {}) {
     const fs = files(r), remind = r.id ? r.remind_days : DEF_REMIND;
-    const ps = people();
+    const ps = people(), OTHER = 'Iemand anders…';
     const fields = [
+      { name: 'person', label: 'Van wie?', type: 'select', options: [...ps, OTHER], value: r.person || person || ps[0] || 'Samen' },
+      { name: 'other', label: 'Wie dan? (bijv. Mama of opa Jan)', value: '' },
+      { name: 'kind', label: 'Soort', type: 'select', options: KINDS, value: r.kind || KINDS[0] },
       { name: 'file1', label: fs.length ? 'Nog een foto of pdf toevoegen (optioneel)' : 'Foto of pdf (bijv. de voorkant)', type: 'file', accept: 'image/*,application/pdf' },
       { name: 'file2', label: fs.length ? 'En nog een (optioneel)' : 'Tweede foto of pdf (optioneel, bijv. de achterkant)', type: 'file', accept: 'image/*,application/pdf' },
-      { name: 'kind', label: 'Soort', type: 'select', options: KINDS, value: r.kind || KINDS[0] },
-      { name: 'person', label: 'Van wie?', value: r.person || person || ps[0] || 'Samen', list: ps, required: true },
-      { name: 'title', label: 'Naam (leeg = soort + naam, bijv. "Paspoort Frans")', value: r.title || '' },
+      { name: 'title', label: 'Naam van het document (leeg = soort + naam, bijv. "Paspoort Frans")', value: r.title || '' },
       { name: 'doc_number', label: 'Documentnummer (optioneel)', value: r.doc_number },
-      { name: 'expires_on', label: 'Geldig tot (optioneel)', type: 'date', value: r.expires_on || '' },
+      { name: 'expires_on', label: 'Geldig tot (optioneel; leeg laten als het niet verloopt)', type: 'date', value: r.expires_on || '' },
       { name: 'remind', label: 'Seintje vooraf', type: 'select', options: REMIND.map(x => x[1]), value: (REMIND.find(x => x[0] === remind) || REMIND[3])[1] },
       { name: 'note', label: 'Notitie (optioneel, bijv. waar het origineel ligt)', value: r.note },
       ...fs.map((f, i) => ({ name: 'del' + i, label: `Verwijder ${f.type === 'pdf' ? 'pdf' : 'foto'} ${i + 1}${f.name ? ' (' + esc(f.name) + ')' : ''}`, type: 'checkbox' }))
@@ -234,6 +235,7 @@ export function mountDocumenten(ctx) {
       title: r.id ? 'Document bewerken' : 'Nieuw document',
       fields,
       onSave: async v => {
+        if (v.person === OTHER) v.person = v.other;
         if (!v.person) { toast('Vul in van wie het document is'); return false; }
         const id = r.id || crypto.randomUUID();
         const keep = fs.filter((f, i) => !v['del' + i]), gone = fs.filter((f, i) => v['del' + i]);
@@ -256,6 +258,15 @@ export function mountDocumenten(ctx) {
         await ctx.load('documents'); render();
       } : null
     });
+    // "Iemand anders…" toont een naamveld; "Seintje vooraf" alleen als er een verloopdatum is
+    const sel = document.querySelector('#f-person'), other = document.querySelector('#f-other'), date = document.querySelector('#f-expires_on'), rem = document.querySelector('#f-remind');
+    const sync = () => {
+      other.closest('label').hidden = sel.value !== OTHER;
+      rem.closest('label').hidden = !date.value;
+    };
+    sel.addEventListener('change', () => { sync(); if (sel.value === OTHER) other.focus(); });
+    date.addEventListener('input', sync); date.addEventListener('change', sync);
+    sync();
   }
 
   search.addEventListener('input', render);

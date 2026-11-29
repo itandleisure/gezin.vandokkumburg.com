@@ -878,3 +878,9 @@ small.down,.fin-amt.down{color:var(--terra)}
 .doc-bar .btn.primary{flex:2}
 .doc-share .ds-status{color:#fff;font-size:16px;line-height:1.45;margin:0}
 .doc-share .ds-share{min-height:56px;font-size:18px}
+/* Invulvenster: niet zijwaarts laten schuiven (iOS maakt datumvelden anders breder dan het scherm) */
+dialog{overflow-x:hidden;overscroll-behavior:contain}
+#dlgFields input,#dlgFields select,#dlgFields textarea{max-width:100%}
+#dlgFields input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+#dlgFields input[type=date]::-webkit-date-and-time-value{text-align:left}
+#dlgFields label[hidden]{display:none}
