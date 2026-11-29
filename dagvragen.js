@@ -31,21 +31,49 @@ export function pick(themas, day, extra = 0, side = 0) {
 }
 
 let cache = null;
-async function themas() {
+async function vragen() {
   if (cache) return cache;
   const r = await fetch('dagvragen.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(r.status);
-  cache = (await r.json()).themas;
+  cache = await r.json();
   return cache;
 }
+
+// "Samen praten": gespreksvragen als kaarten om te trekken, in drie niveaus (licht, dieper, diepst).
+// Los van de dagvragen: willekeurig, zonder herhaling tot de stapel op is (alleen in het geheugen).
+const NIV_KEY = 'samen-niveau';
 
 // ctx: { root, sb, esc, run, toast, getPrefs, isMissing, load, userId }
 export function mountDagvragen(ctx) {
   const { root, esc, sb, run } = ctx;
-  let data = null, failed = false;
-  themas().then(t => { data = t; render(); }).catch(() => { failed = true; render(); });
+  let data = null, gesprek = [], failed = false;
+  let niv = Number(localStorage.getItem(NIV_KEY) || 0), card = null;
+  const stack = {};
+  vragen().then(j => { data = j.themas; gesprek = j.gesprek?.niveaus || []; render(); }).catch(() => { failed = true; render(); });
   const extraKey = () => 'dagvragen-extra-' + today();
   const getExtra = () => Number(localStorage.getItem(extraKey()) || 0);
+
+  function draw() {
+    const qs = gesprek[niv]?.vragen || [];
+    if (!qs.length) return null;
+    let st = stack[niv];
+    if (!st?.length) {
+      st = stack[niv] = qs.map((_, i) => i);
+      for (let i = st.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [st[i], st[j]] = [st[j], st[i]]; }
+      if (st.length > 1 && card && qs[st[st.length - 1]] === card) st.unshift(st.pop());
+    }
+    return qs[st.pop()];
+  }
+  function samenHtml() {
+    if (!gesprek.length) return '';
+    if (niv >= gesprek.length) niv = 0;
+    if (!card) card = draw();
+    return `<section class="sp-box"><h2>Samen praten</h2>
+      <p class="mut">Geen dagvraag maar een gesprekskaart, om samen of met vrienden te trekken. Kies hoe diep je wilt gaan.</p>
+      <div class="sp-lev" role="group" aria-label="Niveau">${gesprek.map((g, i) => `<button class="sp-chip${i === niv ? ' on' : ''}" data-act="niv" data-i="${i}" aria-pressed="${i === niv}"><b>${esc(g.naam)}</b><small>${esc(g.uitleg || '')}</small></button>`).join('')}</div>
+      <div class="card sp-card sp-l${niv}"><small>${esc(gesprek[niv].naam)}</small><p>${esc(card || '')}</p></div>
+      <button class="btn primary wide" data-act="card">Volgende kaart</button></section>`;
+  }
 
   function render() {
     if (failed) { root.innerHTML = '<p class="empty">De vragen konden niet worden geladen. Probeer het zo nog eens.</p>'; return; }
@@ -58,6 +86,7 @@ export function mountDagvragen(ctx) {
       <div class="dv-list">${col(0, 'Voor jezelf', 'Stil voor jezelf')}${col(1, 'Voor een ander', 'Om hardop te vragen')}</div>
       <button class="btn wide" data-act="other">Andere vragen</button>
       ${extra ? '<button class="btn link dv-back" data-act="back">Terug naar de vragen van vandaag</button>' : ''}
+      ${samenHtml()}
       ${ctx.isMissing() ? '<p class="mut dv-set">De melding kan aan zodra de database klaar is.</p>' : `<div class="card dv-set">
         <label class="dv-row"><span><b>Melding elke dag</b><small>Met de 3 vragen voor jezelf erin. Alleen op je eigen telefoon.</small></span>
           <input type="checkbox" class="dv-switch" data-act="push" ${on ? 'checked' : ''} aria-label="Melding elke dag"></label>
@@ -78,6 +107,8 @@ export function mountDagvragen(ctx) {
     const el = e.target.closest('[data-act]'); if (!el) return;
     if (el.dataset.act === 'other') { localStorage.setItem(extraKey(), String(getExtra() + 1)); render(); window.scrollTo(0, 0); }
     if (el.dataset.act === 'back') { localStorage.removeItem(extraKey()); render(); }
+    if (el.dataset.act === 'niv') { niv = Number(el.dataset.i); localStorage.setItem(NIV_KEY, String(niv)); card = draw(); render(); }
+    if (el.dataset.act === 'card') { card = draw(); render(); }
   });
   root.addEventListener('change', e => {
     const el = e.target.closest('[data-act]'); if (!el) return;

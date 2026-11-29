@@ -528,6 +528,20 @@ dialog h2{margin:0 0 14px;font-size:22px}
 .dv-q p{margin:6px 0 0;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:break-word}
 @media (min-width:600px){.dv-q p{font-size:19px}.dv-q{padding:14px 16px}}
 .dv-back{display:block;margin:-6px auto 14px}
+.sp-box{margin:22px 0 16px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:12px}
+.sp-box h2{margin:0;font-size:22px;color:var(--blue)}
+.sp-box>p{margin:0;line-height:1.45}
+.sp-lev{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sp-chip{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;display:grid;gap:2px;align-content:center;padding:6px 4px;cursor:pointer}
+.sp-chip b{font-size:16px}
+.sp-chip small{font-size:11px;color:var(--mut);line-height:1.2}
+.sp-chip.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.sp-chip.on small{color:#fffc}
+.sp-card{min-height:150px;display:grid;align-content:center;text-align:center;padding:22px 18px;border-top:6px solid var(--blue)}
+.sp-card.sp-l1{border-top-color:var(--terra)}
+.sp-card.sp-l2{border-top-color:light-dark(#7a2e1a,#e0a080)}
+.sp-card small{color:var(--mut);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.sp-card p{margin:8px 0 0;font-size:21px;line-height:1.4;font-weight:600}
 .dv-set{display:grid;gap:12px;margin-top:6px}
 .dv-row{display:flex;margin:0;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .dv-row span{display:grid;gap:2px;color:var(--ink);font-size:16px}

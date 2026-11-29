@@ -181,5 +181,103 @@
         "Waar kijk je morgen naar uit?"
       ]
     }
-  ]
+  ],
+  "gesprek": {
+    "_uitleg": "Samen praten: gespreksvragen om te trekken als een kaart, in drie niveaus. Zelf geschreven, niet uit een spel. Nieuwe vragen achteraan per niveau.",
+    "niveaus": [
+      {
+        "naam": "Licht",
+        "uitleg": "Om los te komen",
+        "vragen": [
+          "Wat was het lekkerste dat je deze maand hebt gegeten?",
+          "Welk liedje zet je op als je vrolijk wilt worden?",
+          "Waar zou je morgen naartoe gaan als geld en tijd geen rol speelden?",
+          "Wat is je favoriete plekje in Cómpeta of de omgeving, en waarom?",
+          "Welke kleine gewoonte maakt je dag beter?",
+          "Wat vond je als kind het allerleukste om te doen?",
+          "Met welke bekende persoon zou je een middag willen wandelen?",
+          "Wat heb je onlangs geleerd waar je blij van werd?",
+          "Welke film of serie zou je iedereen aanraden?",
+          "Wat was je eerste baantje, en wat leerde je daar?",
+          "Welk talent zou je meteen willen hebben?",
+          "Waar moest je deze week om lachen?",
+          "Wat is je favoriete seizoen in Spanje, en wat mis je uit Nederland in dat seizoen?",
+          "Welk dier past het best bij jou, en waarom?",
+          "Wat is het beste cadeau dat je ooit hebt gekregen?",
+          "Wat zou je doen met een hele dag vrij, alleen voor jezelf?",
+          "Welk Spaans woord vind je mooi, en welk Nederlands woord zou je missen?",
+          "Welke vakantie wil je nog een keer overdoen?",
+          "Wat eet je het liefst op zondag?",
+          "Waar kun je echt enthousiast over vertellen?",
+          "Wat is iets kleins waar je je altijd aan ergert, en kun je erom lachen?",
+          "Welke uitvinding zou je willen terugsturen naar het verleden?",
+          "Wat zou je tienjarige zelf het leukst vinden aan je leven nu?",
+          "Welk geluid of welke geur doet je meteen aan vroeger denken?",
+          "Wat staat er nog op je lijstje om eens te proberen?"
+        ]
+      },
+      {
+        "naam": "Dieper",
+        "uitleg": "Om elkaar beter te leren kennen",
+        "vragen": [
+          "Waar ben je de laatste tijd trots op, ook al heb je het aan niemand verteld?",
+          "Wat heeft je het afgelopen jaar het meest veranderd?",
+          "Wanneer voel je je het meest jezelf?",
+          "Wat vind je moeilijk om om hulp te vragen?",
+          "Welke beslissing in je leven zou je nu anders nemen?",
+          "Wat betekent thuis voor jou?",
+          "Waar maak je je stiekem zorgen over?",
+          "Wie heeft jou gevormd tot wie je nu bent, buiten je ouders?",
+          "Wat geeft jou energie, en wat kost je energie?",
+          "Waar zeg je te snel ja op?",
+          "Wat zou je willen dat mensen vaker over jou wisten?",
+          "Welke droom heb je opgegeven, en mis je die?",
+          "Wanneer heb je voor het laatst gehuild, en waarom?",
+          "Wat vind je het mooiste aan het leven dat we nu hebben?",
+          "Welke angst houdt je soms tegen?",
+          "Wat heb je van een moeilijke periode in je leven geleerd?",
+          "Waarvoor zou je iemand nog eens willen bedanken?",
+          "Wat wil je dat je kinderen later over jou vertellen?",
+          "Wanneer voel je je echt gehoord?",
+          "Wat heb je nodig als je een slechte dag hebt?",
+          "Welke gewoonte zou je graag willen loslaten?",
+          "Waar ben je onzeker over, terwijl anderen dat niet zien?",
+          "Wat maakt een vriendschap voor jou echt?",
+          "Welk moment van de afgelopen week wil je onthouden?",
+          "Wat zou je doen als je wist dat het niet kon mislukken?"
+        ]
+      },
+      {
+        "naam": "Diepst",
+        "uitleg": "Voor als je echt de tijd neemt",
+        "vragen": [
+          "Wat heb je nooit hardop gezegd, maar zou je wel willen zeggen?",
+          "Waar heb je spijt van, en heb je jezelf dat al vergeven?",
+          "Wanneer voelde je je het eenzaamst, en wat had je toen nodig?",
+          "Wat is het grootste verlies dat je hebt meegemaakt, en hoe draag je dat nu?",
+          "Welk deel van jezelf laat je liever niet zien?",
+          "Wat zou je willen dat ik over jou begrijp, zonder dat je het hoeft uit te leggen?",
+          "Waar ben je bang voor als je aan ouder worden denkt?",
+          "Wat betekent liefde voor jou, nu, na alles wat je hebt meegemaakt?",
+          "Wanneer heb je je het meest kwetsbaar gevoeld bij mij?",
+          "Wat zou je nog willen goedmaken met iemand?",
+          "Welke pijn uit je jeugd voel je soms nog in je relatie?",
+          "Wat geeft jouw leven betekenis?",
+          "Als je nog één jaar had, wat zou je dan anders doen?",
+          "Wat heb je van mij nodig dat je nog niet hebt gevraagd?",
+          "Waar voel je je schuldig over, ook al weet je dat het niet hoeft?",
+          "Welk oordeel over jezelf zou je willen loslaten?",
+          "Wanneer voelde je je het meest geliefd?",
+          "Wat is het moeilijkste dat je ooit hebt moeten accepteren?",
+          "Welke belofte heb je aan jezelf gedaan, en houd je je eraan?",
+          "Wat zou je tegen je jongere zelf zeggen op het moeilijkste moment van je leven?",
+          "Waar verlang je diep van binnen naar?",
+          "Wat zou je willen dat er over jou gezegd wordt als je er niet meer bent?",
+          "Welke rol speel je in onze relatie die je eigenlijk niet wilt spelen?",
+          "Wat heb je nooit gekregen dat je een ander wel kunt geven?",
+          "Wat wil je echt met de rest van je leven?"
+        ]
+      }
+    ]
+  }
 }
