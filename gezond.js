@@ -313,6 +313,7 @@ export function mountGezond(root, api) {
       await api.saveDay(day, { snacks: sn }); render(); return;
     }
     if (t.dataset.sleep) { const v = Number(t.dataset.sleep); await api.saveDay(day, { sleep: info().sleep === v ? null : v }); render(); return; }
+    if (t.dataset.shrs) { const c = info().sleep_hours, h = c == null ? 7 : Math.max(0, Math.min(16, Number(c) + Number(t.dataset.shrs))); await api.saveDay(day, { sleep_hours: h }); render(); return; }
     if (t.dataset.wst) { const i = $('#gpCm'), v = parseFloat(i.value.replace(',', '.')) || 100; i.value = String(Math.round((v + Number(t.dataset.wst)) * 2) / 2).replace('.', ','); const b = $('#gpWaist [type=submit]'); b.className = 'btn primary'; b.textContent = 'Taille opslaan'; return; }
     if (t.dataset.did) { const on = !api.get().sport.some(r => r.day === day && r.kind === 'kracht'); await api.toggleSport(day, 'kracht', on); render(); return; }
     if (t.dataset.mins) {
@@ -354,6 +355,11 @@ export function mountGezond(root, api) {
   function readDraft() { const v = parseFloat($('#gzKg').value.replace(',', '.')); if (v >= 30 && v <= 300) draft = Math.round(v * 10) / 10; }
   function refreshSave() { const b = $('#gzForm [type=submit]'); const saved = api.get().weights.find(r => r.day === day); b.className = 'btn primary'; b.textContent = saved ? 'Wijzigen' : 'Opslaan'; }
   root.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('.gp-tr') && !d.closest('.gp-more')) openTrain = d.open; }, true);
+  root.addEventListener('change', async e => {
+    if (e.target.id !== 'gpSlNote') return;
+    const v = e.target.value.trim().slice(0, 500) || null, cur = (api.get().days || []).find(r => r.day === day);
+    if ((cur?.sleep_note || null) !== v) await api.saveDay(day, { sleep_note: v });
+  });
   root.addEventListener('input', e => { if (e.target.id === 'gzKg') { dirty = true; refreshSave(); } });
   root.addEventListener('submit', async e => {
     e.preventDefault();

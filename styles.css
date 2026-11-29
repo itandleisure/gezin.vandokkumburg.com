@@ -466,6 +466,10 @@ dialog h2{margin:0 0 14px;font-size:22px}
 .gp-sl.on.s3{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
 .gp-sl.on.s2{border-color:var(--blue);color:var(--blue)}
 .gp-sl.on.s1{border-color:var(--terra);color:var(--terra)}
+.gp-hrs{display:grid;grid-template-columns:minmax(0,1fr) 52px 92px 52px;align-items:center;gap:8px;margin-top:10px}
+.gp-hl{font-weight:700}
+.gp-hv{text-align:center;font-size:22px;font-weight:800}
+.gp-slnote{margin-top:10px;min-height:64px}
 /* Receptenboekje: filters en "Wat eten we vandaag?" */
 .rb-dice{width:100%;min-height:52px;margin-bottom:12px;font-size:17px;background:var(--terra);border-color:var(--terra);color:#fff}
 .rb-pick{display:grid;gap:10px;margin-bottom:14px;padding:12px;border-radius:16px;background:var(--card);border:2px solid var(--terra)}

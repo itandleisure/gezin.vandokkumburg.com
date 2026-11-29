@@ -97,6 +97,8 @@ export function extrasHtml({ day, today, dow, info, days, sport, settings, minKg
 
   // Slaap (1 = slecht, 2 = matig, 3 = goed) en taille (1× per week)
   const sl = info?.sleep ?? null;
+  const slh = info?.sleep_hours != null ? Number(info.sleep_hours) : null;
+  const hrsf = h => (Math.floor(h) || (h % 1 ? '' : '0')) + (h % 1 ? '½' : '') + ' uur';
   const waists = (days || []).filter(r => r.waist_cm != null).map(r => ({ day: r.day, cm: Number(r.waist_cm) })).sort((a, b) => (a.day < b.day ? -1 : 1));
   const wToday = info?.waist_cm != null ? Number(info.waist_cm) : null, wPrev = waists.filter(r => r.day < day).pop();
   const wDraft = wToday ?? (wPrev ? wPrev.cm : 100);
@@ -111,6 +113,12 @@ export function extrasHtml({ day, today, dow, info, days, sport, settings, minKg
     <div class="card gp-card">
       <h3 class="gz-h3">😴 Hoe heb je geslapen?</h3>
       <div class="gp-sleep">${[[1, '😫', 'Slecht'], [2, '😐', 'Matig'], [3, '😴', 'Goed']].map(([v, e, n]) => `<button class="gp-sl${sl === v ? ' on s' + v : ''}" data-sleep="${v}" aria-pressed="${sl === v}"><span class="gp-e">${e}</span>${n}</button>`).join('')}</div>
+      <div class="gp-hrs"><span class="gp-hl">Hoeveel uur?</span>
+        <button class="btn gz-pm" data-shrs="-0.5" aria-label="Half uur minder"${slh != null && slh <= 0 ? ' disabled' : ''}>−</button>
+        <b class="gp-hv${slh == null ? ' mut' : ''}" aria-live="polite">${slh == null ? '–' : hrsf(slh)}</b>
+        <button class="btn gz-pm" data-shrs="0.5" aria-label="Half uur meer"${slh != null && slh >= 16 ? ' disabled' : ''}>+</button></div>
+      <label class="sr" for="gpSlNote">Opmerking over je slaap</label>
+      <textarea id="gpSlNote" class="gp-slnote" rows="2" maxlength="500" placeholder="Opmerking (mag leeg), bijv. vaak wakker, laat naar bed">${esc(info?.sleep_note || '')}</textarea>
       ${sl === 1 ? '<p class="gp-tip mut">Slecht geslapen geeft vaak meer trek. Houd vandaag de snackkaart in de gaten en drink genoeg water.</p>' : ''}
     </div>
 
