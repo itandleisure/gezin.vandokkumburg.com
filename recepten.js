@@ -215,7 +215,40 @@ export const RECIPES = [
   r('gehaktballen-oven', 'tijd', 'Gehaktballetjes uit de oven met aardappel en worteltjes', 'Albóndigas al horno con patatas', 50, 5837092, [2, 3, 0, 1],
     [['Mager rundergehakt', '500 g', V], ['Ei', '1 stuk', V], ['Paneermeel', '3 el', BA, 1], ['Aardappelen', '1 kg', B], ['Wortel', '6 stuks', G], ['Rode ui', '1 stuk', G], ['Rozemarijn of tijm (gedroogd)', '1 tl', BA, 1], ['Olijfolie', '1 el', BA, 1]],
     ['Verwarm de oven voor op 200 °C.', 'Snijd de aardappelen in blokjes, de wortel in staafjes en de ui in partjes. Meng ze met olie, kruiden en zout op de bakplaat en bak 15 minuten.', 'Meng intussen gehakt, ei, paneermeel en zout en draai er zo’n 20 balletjes van.', 'Leg de balletjes op de plaat en bak nog 20 minuten.'],
-    'Balletjes uit de oven in plaats van uit de pan: geen gespetter en geen extra olie.')
+    'Balletjes uit de oven in plaats van uit de pan: geen gespetter en geen extra olie.'),
+  // ---------- Voor kieskeurige kinderen (nov 2026): dicht bij wat ze al eten, met telkens één klein nieuw stapje ----------
+  r('kind-tomatensoep', 'tijd', 'Tomatensoep met verstopte groente en tosti', 'Sopa de tomate con sándwich mixto', 30, 17302314, [12, 9, 8, 1],
+    [['Tomate frito of passata', '2 pakken (800 g)', BA], ['Wortel', '3 stuks', G], ['Rode paprika', '1 stuk', G], ['Ui', '1 stuk', G], ['Rode linzen (droog)', '100 g', BA], ['Groentebouillonblokje', '1 stuk', BA, 1], ['Soepletters of sterretjes', '75 g', B], ['Brood (pan de molde)', '8 sneetjes', B], ['Jonge kaas (plakken)', '8 plakken', Z], ['Olijfolie', '1 el', BA, 1]],
+    ['Snijd ui, wortel en paprika in stukjes en bak ze 5 minuten in de olie.', 'Doe de tomatensaus, de linzen, het bouillonblokje en 1 liter water erbij. Laat 20 minuten zachtjes koken.', 'Pureer de soep met de staafmixer helemaal glad: dan zie je niets meer van de groente.', 'Kook de letters of sterretjes 5 minuten mee.', 'Maak intussen tosti’s met kaas in de tosti-ijzer of de pan.'],
+    'De linzen maken de soep romig en geven eiwit, zonder dat iemand ze ziet. Jouw portie: één tosti en een grote kom soep.'),
+  r('kind-pasta-geheim', 'snel', 'Pasta met geheime groentesaus', 'Pasta con salsa secreta de verduras', 25, 21906876, [16, 3, 2, 2],
+    [['Volkorenpasta', '350 g', B], ['Tomate frito of passata', '1 pak (400 g)', BA], ['Wortel', '2 stuks', G], ['Courgette', '1 stuk', G], ['Rode paprika', '1 stuk', G], ['Geraspte kaas', '100 g', Z], ['Komkommer', '1 stuk', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Kook de pasta.', 'Rasp wortel en courgette fijn en snijd de paprika klein. Bak alles 8 minuten zacht in de olie.', 'Doe de tomatensaus erbij, laat 5 minuten pruttelen en pureer de saus glad met de staafmixer.', 'Schep op tafel: pasta in een schaal, saus in een kom, kaas en komkommerstaafjes ernaast. Iedereen schept zelf.'],
+    'Maak gerust een dubbele portie saus en vries hem in bakjes in: dan heb je hem voor de volgende pastavond.'),
+  r('kind-pannenkoeken', ['zaterdag', 'tijd'], 'Pannenkoekenavond met een oranje wortelpannenkoek', 'Tortitas caseras con zanahoria', 40, 6947229, [11, 3, 6, 0],
+    [['Bloem', '400 g', BA], ['Melk (halfvol)', '750 ml', Z], ['Eieren', '4 stuks', V], ['Wortel', '2 stuks', G], ['Jonge kaas (plakken)', '8 plakken', Z], ['Appels', '2 stuks', 'Fruit'], ['Stroop of suiker', '1 pot', BA, 1], ['Boter of olie om te bakken', '2 el', BA, 1]],
+    ['Klop bloem, melk, eieren en een snuf zout tot een glad beslag.', 'Rasp de wortel heel fijn. Schep er een kwart van het beslag af en roer de wortel erdoor: dat wordt het oranje beslag.', 'Bak eerst gewone pannenkoeken: met kaas, met appelschijfjes of naturel.', 'Bak daarna een paar kleine oranje pannenkoekjes en zet ze als "proefpannenkoek" midden op tafel.', 'Laat de kinderen zelf beleggen en oprollen.'],
+    'Jouw portie: 2 pannenkoeken met kaas en een appel ernaast. Stroop houd je klein.'),
+  r('kind-schnitzel-puree', 'tijd', 'Kipschnitzel met aardappelpuree en worteltjes', 'Escalope de pollo con puré', 30, 1352274, [0, 3, 0, 0],
+    [['Kipschnitzels (escalopes de pollo)', '4 stuks', V], ['Aardappelen', '1 kg', B], ['Bloemkool', '¼ stronk', G], ['Worteltjes', '500 g', G], ['Melk (halfvol)', '150 ml', Z], ['Boter of olie om te bakken', '1 el', BA, 1]],
+    ['Schil de aardappelen en kook ze 20 minuten. Kook de laatste 10 minuten een paar roosjes bloemkool mee.', 'Kook de worteltjes in 10 minuten gaar.', 'Bak de schnitzels in 3 tot 4 minuten per kant goudbruin (of in de airfryer).', 'Stamp aardappel en bloemkool met de melk tot een gladde puree. De bloemkool is wit en verdwijnt helemaal.'],
+    'Neem een schnitzel van kipfilet, niet de dikke gepaneerde uit de diepvries: scheelt flink in calorieën. Cordon bleu kan ook, dat is dan het feestje.'),
+  r('kind-kippenvleugels', 'tijd', 'Kippenvleugels uit de oven met rijst en maiskolfjes', 'Alitas de pollo al horno con arroz', 45, 8862753, [0, 10, 3, 1],
+    [['Kippenvleugels', '1 kg', V], ['Rijst', '280 g droog', B], ['Maiskolfjes', '4 stuks', G], ['Doperwten (diepvries)', '300 g', G], ['Honing', '1 el', BA, 1], ['Sojasaus', '2 el', BA], ['Paprikapoeder (zoet)', '1 tl', BA, 1], ['Olijfolie', '1 el', BA, 1]],
+    ['Verwarm de oven voor op 200 °C.', 'Meng de vleugels met olie, honing, sojasaus en paprikapoeder. Leg ze op een bakplaat met bakpapier, de maiskolfjes ernaast.', 'Bak 35 minuten, halverwege keren.', 'Kook intussen de rijst en doe de laatste 4 minuten de doperwten erbij.'],
+    'Vleugels zijn vrij vet: neem voor jezelf 3 vleugels en een kipfilet uit de oven ernaast, met veel doperwten en mais.'),
+  r('kind-wraps-zelf', 'snel', 'Wraps zelf vullen met kipreepjes', 'Wraps para montar con tiras de pollo', 20, 12464909, [0, 12, 6, 1],
+    [['Tortilla-wraps', '8 stuks', B], ['Kipfilet', '500 g', V], ['Geraspte kaas', '100 g', Z], ['Komkommer', '1 stuk', G], ['Snoeptomaatjes', '250 g', G], ['Mais (blik)', '1 klein blik', BA], ['Sla', '1 krop', G], ['Paprikapoeder (zoet)', '1 tl', BA, 1], ['Olijfolie', '1 el', BA, 1]],
+    ['Snijd de kip in reepjes, bestrooi met paprikapoeder en zout en bak ze 6 minuten.', 'Zet alles in eigen schaaltjes op tafel: kip, kaas, komkommer, tomaatjes, mais en sla.', 'Warm de wraps kort op in de pan of magnetron.', 'Iedereen vult zijn eigen wrap.'],
+    'Jouw portie: 2 wraps met veel sla en komkommer. De kinderen mogen ook gewoon kip met kaas in de wrap: prima.'),
+  r('kind-pizzagezichtjes', ['zondag', 'zaterdag'], 'Pizzagezichtjes zelf beleggen', 'Pizzas caritas para montar', 30, 5710200, [15, 9, 6, 2],
+    [['Tortilla-wraps', '8 stuks', B], ['Tomate frito', '1 pak (400 g)', BA], ['Geraspte mozzarella', '200 g', Z], ['Rode paprika', '1 stuk', G], ['Komkommer', '1 stuk', G], ['Snoeptomaatjes', '250 g', G], ['Mais (blik)', '1 klein blik', BA], ['Champignons', '150 g', G], ['Oregano', '1 tl', BA, 1]],
+    ['Verwarm de oven voor op 220 °C.', 'Leg de wraps op twee bakplaten met bakpapier en smeer er dun tomatensaus op. Strooi de kaas erover.', 'Zet de groente in schaaltjes: paprikareepjes voor een mond, tomaatjes en mais voor ogen, champignons als neus.', 'Laat iedereen een gezicht leggen. Bak 8 tot 10 minuten tot de kaas smelt.'],
+    'Wrap-pizza’s zijn dun en licht: 2 stuks met veel groente is een prima avondeten voor jou.'),
+  r('kind-patat-frikandel', 'zondag', 'Patatavond met frikandel en een proefbordje', 'Patatas fritas con frikandel', 30, 10183543, [6, 12, 4, 4],
+    [['Ovenfriet of airfryerfriet', '1 kg', B], ['Frikandellen (diepvries)', '6 stuks', V], ['Komkommer', '1 stuk', G], ['Wortel', '3 stuks', G], ['Snoeptomaatjes', '250 g', G], ['Appelmoes', '1 pot', 'Fruit'], ['Fritessaus', '1 fles', BA, 1]],
+    ['Bak de friet en de frikandellen in de oven of airfryer.', 'Snijd komkommer en wortel in staafjes en zet ze met de tomaatjes op een "proefbordje" midden op tafel.', 'Zet appelmoes in een schaaltje erbij.', 'Iedereen pakt zelf: friet en frikandel zoals altijd, en van het proefbordje wie wil.'],
+    'Jouw portie: één frikandel, een kleine portie friet en een flinke hap van het proefbordje. Fritessaus in een klein schaaltje.')
 ];
 // Vega-variant per recept: de partner van Frans eet geen vlees en vis, wel eieren en zuivel.
 // [uitleg, extra ingrediënten]. Lege uitleg = het recept is al vegetarisch.
@@ -248,7 +281,15 @@ const VEGA = {
   'bakplaat-kip': ['Leg op een hoek van de plaat een blok feta en een pot kikkererwten, zonder kip. De feta gaat er pas de laatste 15 minuten op.', [['Feta', '1 blok', Z], ['Kikkererwten (pot)', '1 pot', BA]]],
   'bakplaat-worstjes': ['Leg vegetarische worstjes op een eigen hoek van de plaat. Die hebben meestal maar 10 minuten nodig.', [['Vegetarische worstjes', '1 pak', V]]],
   'bakplaat-vis': ['Leg plakken halloumi op een hoek van de plaat in plaats van vis, op hetzelfde moment.', [['Halloumi', '1 blok', Z]]],
-  'gehaktballen-oven': ['Leg vegetarische balletjes op een eigen hoek van de plaat, het laatste kwartier.', [['Vegetarische balletjes', '1 pak', V]]]
+  'gehaktballen-oven': ['Leg vegetarische balletjes op een eigen hoek van de plaat, het laatste kwartier.', [['Vegetarische balletjes', '1 pak', V]]],
+  'kind-tomatensoep': ['', []],
+  'kind-pasta-geheim': ['', []],
+  'kind-pannenkoeken': ['', []],
+  'kind-schnitzel-puree': ['Bak voor je partner een vegetarische schnitzel in een eigen pannetje.', [['Vegetarische schnitzel', '1 stuk', V]]],
+  'kind-kippenvleugels': ['Leg voor je partner plakken halloumi of vegetarische kipstukjes op een eigen hoek van de bakplaat, het laatste kwartier.', [['Halloumi', '1 blok', Z]]],
+  'kind-wraps-zelf': ['Bak voor je partner kikkererwten of halloumi in een eigen pannetje als vulling.', [['Kikkererwten (pot)', '1 pot', BA]]],
+  'kind-pizzagezichtjes': ['', []],
+  'kind-patat-frikandel': ['Bak voor je partner een kaassoufflé of vegetarische frikandel mee.', [['Kaassoufflés (diepvries)', '2 stuks', V]]]
 };
 
 // Zo serveer je het voor de kinderen: zij eten het liefst pasta of rijst los, zonder saus erdoor, en alles naast elkaar op het bord.
@@ -299,13 +340,22 @@ const KIDS = {
   'bakplaat-vis': 'Vis zonder graten, krieltjes en tomaatjes los. Of leg een paar vissticks mee op de plaat.',
   'bakplaat-bloemkool': 'Aardappel, bloemkool en een beetje feta los op het bord. Laat de kruiden weg op hun hoek van de plaat.',
   'ovenschotel-broccoli': 'Schep voor hen een stuk van de rand: veel aardappel en kaas, broccoli ernaast.',
-  'gehaktballen-oven': 'Balletjes draaien is leuk om samen te doen. Op het bord alles los, met een beetje ketchup.'
+  'gehaktballen-oven': 'Balletjes draaien is leuk om samen te doen. Op het bord alles los, met een beetje ketchup.',
+  'kind-tomatensoep': 'Vertrouwd: tomatensoep en een tosti. Nieuw stapje: er zit groente in, maar je ziet en proeft het niet. Vertel het pas als ze het lekker vonden. Letters uit de soep vissen en je naam leggen mag.',
+  'kind-pasta-geheim': 'Vertrouwd: pasta met een beetje saus, of droog. Nieuw stapje: de saus is gladde groentesaus. Saus in een kommetje als dip, zodat de pasta droog kan blijven. Eén hapje proberen is genoeg.',
+  'kind-pannenkoeken': 'Vertrouwd: pannenkoeken. Nieuw stapje: een klein oranje pannenkoekje met wortel. Laat de kinderen zelf de wortel raspen en het beslag oranje kleuren: wat je zelf maakt, proef je eerder.',
+  'kind-schnitzel-puree': 'Vertrouwd voor de oudste: schnitzel. Nieuw stapje: puree in plaats van patat, met een beetje bloemkool erdoor. Worteltjes los op het bord, een paar is genoeg. De jongste kan rijst of droge pasta krijgen naast een stukje schnitzel.',
+  'kind-kippenvleugels': 'Vertrouwd voor de oudste: kippenvleugels. Vertrouwd voor de jongste: witte rijst. Nieuw stapje: een maiskolfje vasthouden en afknagen is leuk. Doperwten los in een eigen hoekje.',
+  'kind-wraps-zelf': 'Ze vullen hun wrap helemaal zelf. Vertrouwd: kip en kaas. Nieuw stapje: kies één groente uit de schaaltjes. Geen dwang, wel de regel "één ding van de groente op je bord".',
+  'kind-pizzagezichtjes': 'Pizza en spelen in één. Ze leggen zelf een gezicht met groente: wat ze zelf neerleggen, eten ze vaker op. De jongste mag ook alleen kaas en tomaat: dat is ook goed.',
+  'kind-patat-frikandel': 'Vertrouwd: patat en frikandel, daar verandert niets aan. Nieuw stapje: het proefbordje met staafjes in het midden. Niets moet, wel samen dippen in de appelmoes of fritessaus.'
 };
 // Oven en bakplaat: [minuten snijden, minuten in de oven]. Daarna heb je je handen vrij.
 const OVEN = {
   'pollo-al-horno': [15, 40], 'dorada-horno': [15, 35], 'halloumi-ovenschotel': [10, 35], 'ovenpasta': [20, 15], 'wraps-oven': [20, 15],
   'lasagne-vega': [25, 35], 'veggieburgers': [10, 30], 'pasta-feta-oven': [5, 25], 'huevos-rotos': [10, 25], 'gnocchi-bakplaat': [5, 25],
-  'bakplaat-kip': [15, 40], 'bakplaat-worstjes': [10, 35], 'bakplaat-vis': [10, 30], 'bakplaat-bloemkool': [10, 35], 'ovenschotel-broccoli': [15, 40], 'gehaktballen-oven': [15, 35]
+  'bakplaat-kip': [15, 40], 'bakplaat-worstjes': [10, 35], 'bakplaat-vis': [10, 30], 'bakplaat-bloemkool': [10, 35], 'ovenschotel-broccoli': [15, 40], 'gehaktballen-oven': [15, 35],
+  'kind-kippenvleugels': [10, 35], 'kind-pizzagezichtjes': [20, 10]
 };
 RECIPES.forEach(x => { const v = VEGA[x.id] || ['', []]; x.vega = v[0]; x.vingr = v[1]; x.kids = KIDS[x.id] || ''; x.oven = OVEN[x.id] || null; });
 // Spaanse namen van de ingrediënten, met lidwoord (handig in de supermarkt en om Spaans te oefenen). Sleutel = de Nederlandse naam precies zoals in het recept.
@@ -444,7 +494,32 @@ export const ES = {
   "Kipworstjes (salchichas de pollo)": "las salchichas de pollo",
   "Mosterd": "la mostaza",
   "Vegetarische worstjes": "las salchichas vegetales",
-  "Bloemkool": "la coliflor"
+  "Bloemkool": "la coliflor",
+  "Rode linzen (droog)": "las lentejas rojas",
+  "Groentebouillonblokje": "la pastilla de caldo de verduras",
+  "Soepletters of sterretjes": "la pasta de letras o estrellitas",
+  "Brood (pan de molde)": "el pan de molde",
+  "Jonge kaas (plakken)": "el queso en lonchas",
+  "Rode paprika": "el pimiento rojo",
+  "Bloem": "la harina",
+  "Appels": "las manzanas",
+  "Stroop of suiker": "el sirope o el azúcar",
+  "Kipschnitzels (escalopes de pollo)": "los filetes empanados de pollo",
+  "Worteltjes": "las zanahorias baby",
+  "Kippenvleugels": "las alitas de pollo",
+  "Maiskolfjes": "las mazorcas de maíz",
+  "Doperwten (diepvries)": "los guisantes congelados",
+  "Honing": "la miel",
+  "Paprikapoeder (zoet)": "el pimentón dulce",
+  "Geraspte mozzarella": "la mozzarella rallada",
+  "Ovenfriet of airfryerfriet": "las patatas fritas para horno",
+  "Frikandellen (diepvries)": "las frikandellen congeladas",
+  "Appelmoes": "el puré de manzana",
+  "Fritessaus": "la salsa fritessaus o mayonesa",
+  "Vegetarische schnitzel": "el filete empanado vegetal",
+  "Kaassoufflés (diepvries)": "los soufflés de queso congelados",
+  "Boter of olie om te bakken": "la mantequilla o el aceite para freír",
+  "Oregano": "el orégano"
 };
 export const byId = id => RECIPES.find(x => x.id === id);
 // Ingrediënt als regel voor de boodschappenlijst (met de Spaanse naam erachter)
@@ -474,7 +549,18 @@ export const FILTERS = [
   { g: 'basis', id: 'rijst', n: '🍚 Rijst', ok: x => x.k['d.koolh'] === 3 },
   { g: 'basis', id: 'aardappel', n: '🥔 Aardappel', ok: x => AARDAPPEL.includes(x.k['d.koolh']) || /aardappel|krieltjes|patat|ovenpart/i.test(x.n) },
   { g: 'basis', id: 'brood', n: '🌮 Brood & wraps', ok: x => BROOD.includes(x.k['d.koolh']) },
-  { g: 'oven', id: 'oven', n: '🔥 Oven / bakplaat', ok: x => !!x.oven }
+  { g: 'oven', id: 'oven', n: '🔥 Oven / bakplaat', ok: x => !!x.oven },
+  { g: 'kind', id: 'kind', n: '🧒 Kinderen lusten het', ok: x => x.id.startsWith('kind-') || KINDVRIENDELIJK.includes(x.id) }
+];
+// Bestaande recepten die kieskeurige kinderen meestal ook al eten. De recepten met id 'kind-…' tellen vanzelf mee.
+const KINDVRIENDELIJK = ['nuggets-patat', 'pizza-avond', 'quesadillas', 'arroz-cubana', 'rijst-groente-ei', 'bakplaat-worstjes', 'gehaktballen-oven', 'hamburgers'];
+// Tips die verschijnen zodra het filter Kinderen aan staat
+const KIND_TIPS = [
+  'Leg iets nieuws naast iets vertrouwds: altijd minstens één ding op het bord dat ze zeker lusten.',
+  'Kleine stapjes: één hapje proberen is genoeg. Vaak moet een kind iets 10 tot 15 keer zien en proeven voordat het lekker wordt.',
+  'Niet dwingen, niet belonen met toetje. Gewoon neerzetten, zelf lekker mee-eten en er verder weinig van zeggen.',
+  'Laat ze meehelpen: raspen, balletjes draaien, pizza beleggen, de tafel dekken. Wat je zelf maakt, proef je eerder.',
+  'Maak er een spelletje van: een proefbordje met staafjes, een kleur van de week, of een sticker voor elke nieuwe hap.'
 ];
 
 export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, addToShopping, toast }) {
@@ -518,6 +604,7 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
     }<button class="chip" role="tab" data-soort="alle" aria-selected="${soort === 'alle'}">Alles</button></div>
     <div class="chips rb-filter" aria-label="Filters">${FILTERS.map(f => `<button class="chip" type="button" data-fil="${f.id}" aria-pressed="${fil[f.g] === f.id}">${f.n}</button>`).join('')}</div>
     <p class="mut rb-sub">${s ? `${esc(s.n)}: ${esc(s.sub)}.` : 'Alle recepten.'} ${items.length} ${items.length === 1 ? 'recept' : 'recepten'}${anyF ? ' met deze filters · <button class="btn link rb-clear" type="button" data-clearfil>filters wissen</button>' : ''}. Tik op een recept voor ingrediënten en bereiding. Calorieën gelden voor jouw portie.</p>
+    ${fil.kind ? `<div class="rb-kids rb-kidtips"><b>🧒 Zo gaan ze stap voor stap meer eten</b><ul>${KIND_TIPS.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
     ${items.length ? '' : `<p class="rb-empty">Geen recept dat hierbij past. Probeer <button class="btn link" type="button" data-soort="alle">Alles</button> of <button class="btn link" type="button" data-clearfil>wis de filters</button>.</p>`}
     <div class="rb-grid">${items.map(x => { const t = recipeKcal(x); return `<button class="rb-card" type="button" data-open="${x.id}">
       <img src="${foto(x.foto, 400)}" alt="" loading="lazy">
