@@ -1,13 +1,14 @@
 // Tabblad Co-ouderschap (#coouder): bij wie zijn de kinderen op welke dag, Frans of Samantha.
 // Basis is een vast ritme (base()): start vrijdagavond 4 december 2026, eerst twee blokken van 5 dagen
-// (4–9 dec Frans, 10–14 dec Samantha), daarna vanaf 15 december 2 dagen op, 2 dagen af, beginnend bij Frans.
+// (4–8 dec Frans, 9–14 dec Samantha: Frans vertrekt do 10 dec vroeg, dus de wissel is woensdagavond 9 dec), daarna vanaf 15 december 2 dagen op, 2 dagen af, beginnend bij Frans.
+// Een dag = bij wie de kinderen die avond en nacht zijn; wisselen gebeurt 's avonds.
 // Uitzonderingen (ruilen, kerst, oud en nieuw) staan per dag in de tabel `coouder_dagen`; die gaan voor het ritme.
 // Tik op een dag: kies Frans, Samantha of "Volgens ritme", met een optionele notitie (bijv. "kerstavond").
 // Gedeeld met het gezin. Afspraken zelf staan in Apple Agenda; dit is alleen wie de kinderen heeft.
 
 export const PARENTS = { frans: 'Frans', samantha: 'Samantha' };
 export const START = '2026-12-04';          // eerste dag van het schema (vrijdagavond overdracht)
-const BLOCKS = [['2026-12-04', '2026-12-09', 'frans'], ['2026-12-10', '2026-12-14', 'samantha']];
+const BLOCKS = [['2026-12-04', '2026-12-08', 'frans'], ['2026-12-09', '2026-12-14', 'samantha']];
 const ANCHOR = '2026-12-15';                // vanaf hier 2 op, 2 af; ANCHOR en de dag erna = Frans
 const RITME = 'Volgens ritme';
 
@@ -39,7 +40,7 @@ export function mountCoouder(ctx) {
     <div class="co-nav"><button class="btn" data-act="prev" aria-label="Vorige maand">‹</button><h3 id="coMonth"></h3><button class="btn" data-act="next" aria-label="Volgende maand">›</button></div>
     <div class="co-legend"><span class="co-f">Frans</span><span class="co-s">Samantha</span><span class="co-x">● aangepast</span></div>
     <div class="co-grid" id="coGrid"></div>
-    <p class="ls-hint">Tik op een dag om hem om te zetten of er een notitie bij te zetten.</p>
+    <p class="ls-hint">Een dag is bij wie de kinderen die avond en nacht zijn; wisselen doen jullie 's avonds. Tik op een dag om hem om te zetten of er een notitie bij te zetten.</p>
     <div id="coList"></div>`;
   const now = root.querySelector('#coNow'), grid = root.querySelector('#coGrid'), list = root.querySelector('#coList'), title = root.querySelector('#coMonth');
 
@@ -53,7 +54,7 @@ export function mountCoouder(ctx) {
     now.innerHTML = `<div class="co-now ${cur === 'frans' ? 'co-f' : 'co-s'}">
       <small>${t0 < START ? 'Start vrijdagavond 4 december' : 'Vandaag'}</small>
       <b>Kinderen bij ${esc(PARENTS[cur])}</b>
-      ${next ? `<small>Wissel: ${esc(parse(next).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))} naar ${esc(PARENTS[who(next, rows)])}</small>` : ''}
+      ${next ? `<small>Wissel: ${esc(parse(next).toLocaleDateString('nl-NL', { weekday: 'long' }))}avond ${esc(parse(next).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }))} naar ${esc(PARENTS[who(next, rows)])}</small>` : ''}
     </div>${ctx.isMissing() ? '<p class="empty">Aanpassingen kunnen nog niet bewaard worden: de tabel staat nog niet in de database. Het ritme zie je wel.</p>' : ''}`;
     // Maandkalender, maandag eerst
     const first = month + '-01', d0 = parse(first);
