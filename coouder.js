@@ -1,7 +1,7 @@
 // Tabblad Co-ouderschap (#coouder): bij wie zijn de kinderen op welke dag, Frans of Samantha.
 // Basis is een vast ritme (base()): start vrijdagavond 4 december 2026, eerst twee blokken van 5 dagen
-// (4–8 dec Frans, 9–12 dec Samantha, 13–14 dec Frans: Frans vertrekt do 10 dec vroeg, dus de wissel is woensdagavond 9 dec;
-// hij komt za 12 dec 's nachts terug, dus zondag 13 dec overdag terug naar hem, en Samantha is dan vrij), daarna vanaf 15 december 2 dagen op, 2 dagen af, beginnend bij Frans.
+// (4–8 dec Frans, 9–12 dec Samantha: Frans vertrekt do 10 dec vroeg, dus de wissel is woensdagavond 9 dec;
+// hij komt za 12 dec 's nachts terug, dus zondag 13 dec overdag terug naar hem; vanaf dan het gewone ritme), daarna vanaf 13 december 2 dagen op, 2 dagen af, beginnend bij Frans.
 // Een dag = bij wie de kinderen die avond en nacht zijn; wisselen gebeurt 's avonds.
 // Uitzonderingen (ruilen, kerst, oud en nieuw) staan per dag in de tabel `coouder_dagen`; die gaan voor het ritme.
 // Tik op een dag: kies Frans, Samantha of "Volgens ritme", met een optionele notitie (bijv. "kerstavond").
@@ -9,10 +9,10 @@
 
 export const PARENTS = { frans: 'Frans', samantha: 'Samantha' };
 export const START = '2026-12-04';          // eerste dag van het schema (vrijdagavond overdracht)
-const BLOCKS = [['2026-12-04', '2026-12-08', 'frans'], ['2026-12-09', '2026-12-12', 'samantha'], ['2026-12-13', '2026-12-14', 'frans']]
+const BLOCKS = [['2026-12-04', '2026-12-08', 'frans'], ['2026-12-09', '2026-12-12', 'samantha']]
 // Wissels die niet 's avonds zijn (Frans komt za 12 dec 's nachts terug, zondag 13 overdag terug naar hem)
 const OVERDAG = ['2026-12-13'];;
-const ANCHOR = '2026-12-15';                // vanaf hier 2 op, 2 af; ANCHOR en de dag erna = Frans
+const ANCHOR = '2026-12-13';                // vanaf hier 2 op, 2 af; ANCHOR en de dag erna = Frans
 const RITME = 'Volgens ritme';
 
 const pad = n => String(n).padStart(2, '0');
