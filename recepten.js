@@ -11,7 +11,8 @@ export const SOORTEN = [
   { id: 'snel', n: 'Snel', sub: 'ma & wo: sportavond', dagen: [0, 2] },
   { id: 'tijd', n: 'Meer tijd', sub: 'di, do & vr', dagen: [1, 3, 4] },
   { id: 'zaterdag', n: 'Zaterdag', sub: 'uitgebreid en leuk', dagen: [5] },
-  { id: 'zondag', n: 'Zondag', sub: 'patat, borrelplank of pizza', dagen: [6] }
+  { id: 'zondag', n: 'Zondag', sub: 'patat, borrelplank of pizza', dagen: [6] },
+  { id: 'borrel', n: 'Borrelen', sub: 'lichte hapjes en plankjes, geen avondeten', dagen: [] }
 ];
 const r = (id, soort, n, es, min, foto, k, ingr, stap, tip) => ({ id, soort, n, es, min, foto, k: { 'd.eiwit': k[0], 'd.groente': k[1], 'd.koolh': k[2], 'd.saus': k[3] }, ingr, stap, tip });
 
@@ -289,7 +290,56 @@ export const RECIPES = [
   r('kind-macaroni-gehakt', 'tijd', 'Macaroni met gehakt en verstopte groente', 'Macarrones con carne picada', 30, 21906876, [2, 9, 2, 2],
     [['Macaroni', '350 g', B], ['Mager rundergehakt', '400 g', V], ['Tomate frito of passata', '1 pak (400 g)', BA], ['Ui', '1 stuk', G], ['Rode paprika', '1 stuk', G], ['Courgette', '1 stuk', G], ['Geraspte kaas', '75 g', Z], ['Olijfolie', '1 el', BA, 1]],
     ['Kook de macaroni.', 'Rasp courgette en ui fijn en snijd de paprika heel klein.', 'Rul het gehakt in de olie, doe de groente erbij en bak 5 minuten.', 'Schep er eerst een portie los gehakt uit voor de kinderen. Roer daarna de tomatensaus door de rest.', 'Kaas apart op tafel.'],
-    'Echte gezinsklassieker. Jouw portie: 75 g macaroni en veel saus met groente.')
+    'Echte gezinsklassieker. Jouw portie: 75 g macaroni en veel saus met groente.'),
+  // ---------- Borrelen: lichte hapjes en plankjes (geen avondeten, kcal per portie staat in BORREL) ----------
+  r('borrel-groenteplank', 'borrel', 'Rauwkostplank met hummus en kwark-kruidendip', 'Tabla de crudités con hummus', 15, 35440206, [7, 12, -1, -1],
+    [['Komkommer', '1 stuk', G], ['Worteltjes', '300 g', G], ['Rode paprika', '1 stuk', G], ['Snoeptomaatjes', '250 g', G], ['Radijsjes', '1 bosje', G], ['Hummus', '1 bakje', Z], ['Magere kwark of skyr', '250 g', Z], ['Knoflook', '1 teentje', G], ['Verse of gedroogde dille', '1 tl', BA, 1]],
+    ['Snijd alle groente in lange staafjes en leg ze in bosjes op een plank.', 'Roer de kwark met de geperste knoflook, dille, peper en zout tot een dip.', 'Zet hummus en kwarkdip in schaaltjes midden op de plank.'],
+    'Dit is de basis: begin elke borrel met deze plank, dan heb je minder trek in de rest.'),
+  r('borrel-lichte-plank', 'borrel', 'Lichte borrelplank met serrano, manchego en fruit', 'Tabla ligera de ibéricos y fruta', 15, 5975472, [10, 12, -1, -1],
+    [['Serranoham', '80 g', V], ['Manchego of jonge kaas', '100 g', Z], ['Olijven', '1 bakje', BA], ['Druiven of mandarijnen', '1 tros of 4 stuks', 'Fruit'], ['Komkommer', '1 stuk', G], ['Snoeptomaatjes', '250 g', G], ['Picos (soepstengeltjes)', '1 zakje', B]],
+    ['Snijd de kaas in heel dunne plakjes: zo lijkt het meer.', 'Leg groente en fruit als eerste op de plank, en vul daarna aan met ham, kaas, olijven en een handje picos.'],
+    'Dunne plakjes kaas en ham, veel groente en fruit. 30 g kaas is al 120 kcal, dus houd de kaas klein.'),
+  r('borrel-caprese', 'borrel', 'Caprese-spiesjes met tomaat en mozzarella', 'Brochetas caprese', 10, 22820141, [15, 11, -1, -1],
+    [['Snoeptomaatjes', '250 g', G], ['Mozzarellabolletjes', '2 bakjes', Z], ['Verse basilicum', '1 plantje', G], ['Satéprikkers', '1 pak', O, 1], ['Balsamico-azijn', '1 el', BA, 1]],
+    ['Rijg om en om een tomaatje, een blaadje basilicum en een mozzarellabolletje aan een prikker.', 'Druppel er een beetje balsamico over, met peper en zout.'],
+    'Neem mozzarella light: scheelt bijna de helft aan calorieën.'),
+  r('borrel-komkommer-zalm', 'borrel', 'Komkommerhapjes met kwark en gerookte zalm', 'Pepino con queso fresco y salmón ahumado', 10, 3872351, [4, 12, -1, -1],
+    [['Komkommer', '2 stuks', G], ['Magere kwark of skyr', '150 g', Z], ['Gerookte zalm', '100 g', V], ['Citroen', '1 stuk', G], ['Verse of gedroogde dille', '1 tl', BA, 1]],
+    ['Snijd de komkommer in dikke plakken van 1 cm.', 'Roer de kwark met een beetje citroensap, dille, peper en zout.', 'Leg een klodder op elk plakje en een reepje zalm erop.'],
+    'Komkommer in plaats van toastjes: knapperig en bijna geen calorieën.'),
+  r('borrel-champis', 'borrel', 'Champignons met knoflook uit de pan', 'Champiñones al ajillo', 15, 36183176, [7, 7, -1, -1],
+    [['Champignons', '500 g', G], ['Knoflook', '3 teentjes', G], ['Peterselie', '1 bosje', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Halveer de champignons. Bak ze 6 minuten op hoog vuur in 1 el olie tot ze bruin zijn.', 'Doe de fijngesneden knoflook erbij en bak 1 minuut mee.', 'Peterselie, peper en zout erover. Serveer in een schaaltje met prikkers.'],
+    'In de bar zwemmen ze in de olie. Thuis is 1 el voor de hele pan genoeg.'),
+  r('borrel-gambas', 'borrel', 'Gambas met knoflook, de lichte versie', 'Gambas al ajillo ligeras', 15, 699544, [4, 7, -1, -1],
+    [['Gambas (gepeld, diepvries)', '400 g', V], ['Knoflook', '4 teentjes', G], ['Rode peper (guindilla)', '1 stuk', G], ['Peterselie', '1 bosje', G], ['Citroen', '1 stuk', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Laat de gambas ontdooien en dep ze droog.', 'Verwarm de olie met knoflook en guindilla in een klein pannetje.', 'Bak de gambas 2 minuten tot ze roze zijn. Citroensap en peterselie erover.'],
+    'Gambas zijn bijna puur eiwit: met weinig olie een topper om af te vallen.'),
+  r('borrel-kikkererwten', 'borrel', 'Krokante kikkererwten met pimentón', 'Garbanzos crujientes', 30, 23384627, [9, 7, -1, -1],
+    [['Kikkererwten (pot)', '1 pot', BA], ['Gerookt paprikapoeder (pimentón)', '1 tl', BA, 1], ['Olijfolie', '1 el', BA, 1]],
+    ['Spoel de kikkererwten af en dep ze heel goed droog met keukenpapier.', 'Meng met olie, pimentón en zout.', 'Bak 25 minuten in de oven op 200 °C of 15 minuten in de airfryer, af en toe schudden.', 'Laat even afkoelen: dan worden ze nog krokanter.'],
+    'Vervangt de chips of nootjes: knapperig, maar met eiwit en vezels.'),
+  r('borrel-eitjes', 'borrel', 'Gevulde eitjes met kwark in plaats van mayo', 'Huevos rellenos ligeros', 20, 6275165, [11, 7, -1, -1],
+    [['Eieren', '6 stuks', V], ['Magere kwark of skyr', '3 el', Z], ['Mosterd', '1 tl', BA, 1], ['Gerookt paprikapoeder (pimentón)', '1 tl', BA, 1]],
+    ['Kook de eieren 10 minuten, laat ze afkoelen en pel ze.', 'Halveer ze en prak de dooiers met kwark, mosterd, peper en zout.', 'Schep het mengsel terug in de eiwitten en strooi er een beetje pimentón over.'],
+    'Kwark in plaats van mayonaise scheelt zo’n 80 kcal per eitje.'),
+  r('borrel-padron', 'borrel', 'Pimientos de Padrón met zeezout', 'Pimientos de Padrón', 10, 38681381, [7, 9, -1, -1],
+    [['Pimientos de Padrón', '1 bakje (250 g)', G], ['Grof zeezout', 'snufje', BA, 1], ['Olijfolie', '1 el', BA, 1]],
+    ['Verhit 1 el olie in een pan.', 'Bak de pepertjes 4 tot 5 minuten tot ze blazen en bruin worden.', 'Grof zout erover en meteen opeten.'],
+    'Unos pican y otros no: af en toe zit er een pittige tussen. Leuk spelletje aan tafel.'),
+  r('borrel-wrapchips', 'borrel', 'Wrapchips uit de oven met salsa en lichte guacamole', 'Totopos caseros con salsa y guacamole', 20, 13243944, [7, 11, -1, -1],
+    [['Tortilla-wraps', '4 stuks', B], ['Avocado', '1 stuk', G], ['Magere kwark of skyr', '3 el', Z], ['Tomaten', '3 stuks', G], ['Rode ui', '1 stuk', G], ['Limoen', '1 stuk', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Verwarm de oven voor op 200 °C. Snijd de wraps in punten, kwast ze dun in met olie en bak ze 6 tot 8 minuten.', 'Prak de avocado met kwark, limoensap en zout: lichte guacamole.', 'Snijd tomaat en ui heel fijn, met limoensap en zout: salsa.'],
+    'Half avocado, half kwark: dezelfde smaak, de helft van de calorieën.'),
+  r('borrel-meloen-ham', 'borrel', 'Meloen met serranoham', 'Melón con jamón', 10, 39350, [10, 12, -1, -1],
+    [['Meloen (piel de sapo of galia)', '½ stuk', 'Fruit'], ['Serranoham', '80 g', V], ['Rucola', '1 zakje', G]],
+    ['Snijd de meloen in partjes en haal de schil eraf.', 'Wikkel een plakje ham om elk partje en leg ze op een bedje rucola.'],
+    'Zoet en zout: voelt als een feestje, maar valt mee in calorieën.'),
+  r('borrel-pan-tomate', 'borrel', 'Pan con tomate, kleine toastjes', 'Pan con tomate', 10, 5975472, [7, 11, -1, -1],
+    [['Stokbrood (barra)', '1 stuk', B], ['Rijpe tomaten', '3 stuks', G], ['Knoflook', '1 teentje', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Snijd het stokbrood in dunne plakjes en rooster ze in de oven of broodrooster.', 'Wrijf elk toastje in met knoflook.', 'Rasp de tomaten op een grove rasp en schep het tomatenmoes erop. Een paar druppels olie en zout.'],
+    'Dunne plakjes en de olie druppelen, niet gieten.')
 ];
 // Vega-variant per recept: de partner van Frans eet geen vlees en vis, wel eieren en zuivel.
 // [uitleg, extra ingrediënten]. Lege uitleg = het recept is al vegetarisch.
@@ -340,7 +390,19 @@ const VEGA = {
   'kind-macaroni-ham-kaas': ['Schep een portie af voordat de ham erbij gaat en doe er een gebakken ei bij.', [['Eieren', '2 stuks', V]]],
   'kind-spaghetti-ei': ['', []],
   'kind-pastasalade': ['', []],
-  'kind-macaroni-gehakt': ['Bak vega gehakt met dezelfde groente in een eigen pan.', [['Vega gehakt', '1 pak', V]]]
+  'kind-macaroni-gehakt': ['Bak vega gehakt met dezelfde groente in een eigen pan.', [['Vega gehakt', '1 pak', V]]],
+  'borrel-groenteplank': ['', []],
+  'borrel-lichte-plank': ['Leg voor je partner extra kaas, hummus en een paar gevulde eitjes op een eigen hoek in plaats van ham.', [['Hummus', '1 bakje', Z]]],
+  'borrel-caprese': ['', []],
+  'borrel-komkommer-zalm': ['Maak een deel zonder zalm, met een reepje paprika of een snoeptomaatje op de kwark.', []],
+  'borrel-champis': ['', []],
+  'borrel-gambas': ['Bak voor je partner champignons met dezelfde knoflook en guindilla.', [['Champignons', '250 g', G]]],
+  'borrel-kikkererwten': ['', []],
+  'borrel-eitjes': ['', []],
+  'borrel-padron': ['', []],
+  'borrel-wrapchips': ['', []],
+  'borrel-meloen-ham': ['Leg voor je partner meloen met blokjes feta en wat munt.', [['Feta', '1 blok', Z]]],
+  'borrel-pan-tomate': ['', []]
 };
 
 // Zo serveer je het voor de kinderen: zij eten het liefst pasta of rijst los, zonder saus erdoor, en alles naast elkaar op het bord.
@@ -409,16 +471,43 @@ const KIDS = {
   'kind-macaroni-ham-kaas': 'Vertrouwd: droge macaroni. Nieuw stapje: hamblokjes en kaas erdoor, of los ernaast. Doperwten mogen ze eruit vissen: dat is ook proeven.',
   'kind-spaghetti-ei': 'Vertrouwd: droge spaghetti. Nieuw stapje: roerei en kaas erdoor. Lekker zacht en mild, dus een kleine stap.',
   'kind-pastasalade': 'Iedereen maakt zijn eigen bakje: kies uit pasta, kaasbolletjes, komkommer, tomaat en mais. Regel: één ding uit de groenteschaaltjes.',
-  'kind-macaroni-gehakt': 'Vertrouwd: macaroni. Schep hun gehakt uit de pan voordat de saus erdoor gaat, en geef macaroni en gehakt los. De verstopte groente zit dan al in het gehakt.'
+  'kind-macaroni-gehakt': 'Vertrouwd: macaroni. Schep hun gehakt uit de pan voordat de saus erdoor gaat, en geef macaroni en gehakt los. De verstopte groente zit dan al in het gehakt.',
+  'borrel-groenteplank': 'Staafjes dippen vinden kinderen leuk. Zet er een klein schaaltje met hun vertrouwde dip bij, bijvoorbeeld een beetje ketchup of pindakaas.',
+  'borrel-lichte-plank': 'Laat ze zelf een "bordje" vullen met kaas, druiven en picos. Ham en olijven zijn voor wie wil.',
+  'borrel-caprese': 'Zelf rijgen is het leukste. Wie geen tomaat lust, maakt een spiesje van alleen mozzarella en komkommer.',
+  'borrel-komkommer-zalm': 'Kinderen: komkommerplakjes met een klodder kwark of smeerkaas, zonder zalm.',
+  'borrel-champis': 'Meestal niet voor kinderen. Leg een paar champignons zonder knoflook apart om te proberen.',
+  'borrel-gambas': 'Bak een paar gambas zonder peper en knoflook voor wie wil proeven: met een beetje citroen.',
+  'borrel-kikkererwten': 'Maak een deel zonder pimentón, alleen met zout: knapperig als chips.',
+  'borrel-eitjes': 'Gekookte eitjes lusten veel kinderen. Laat de pimentón weg op hun helft.',
+  'borrel-padron': 'Niet voor kinderen: er zit af en toe een pittige tussen.',
+  'borrel-wrapchips': 'Wrapchips met een beetje geraspte kaas erop gesmolten: een kinderfavoriet.',
+  'borrel-meloen-ham': 'Meloen en ham los naast elkaar, dan kiezen ze zelf.',
+  'borrel-pan-tomate': 'Een toastje met alleen een beetje olie en zout, of met kaas, voor wie geen tomaat wil.'
 };
 // Oven en bakplaat: [minuten snijden, minuten in de oven]. Daarna heb je je handen vrij.
 const OVEN = {
   'pollo-al-horno': [15, 40], 'dorada-horno': [15, 35], 'halloumi-ovenschotel': [10, 35], 'ovenpasta': [20, 15], 'wraps-oven': [20, 15],
   'lasagne-vega': [25, 35], 'veggieburgers': [10, 30], 'pasta-feta-oven': [5, 25], 'huevos-rotos': [10, 25], 'gnocchi-bakplaat': [5, 25],
   'bakplaat-kip': [15, 40], 'bakplaat-worstjes': [10, 35], 'bakplaat-vis': [10, 30], 'bakplaat-bloemkool': [10, 35], 'ovenschotel-broccoli': [15, 40], 'gehaktballen-oven': [15, 35],
-  'kind-kippenvleugels': [10, 35], 'kind-pizzagezichtjes': [20, 10], 'kind-kaasrijst-oven': [15, 20]
+  'kind-kippenvleugels': [10, 35], 'kind-pizzagezichtjes': [20, 10], 'kind-kaasrijst-oven': [15, 20], 'borrel-kikkererwten': [5, 25], 'borrel-wrapchips': [10, 8]
 };
-RECIPES.forEach(x => { const v = VEGA[x.id] || ['', []]; x.vega = v[0]; x.vingr = v[1]; x.kids = KIDS[x.id] || ''; x.oven = OVEN[x.id] || null; });
+// Borrelhapjes zijn geen avondeten: [kcal per portie, gram eiwit, wat is een portie]. Ze komen niet op het menu.
+const BORREL = {
+  'borrel-groenteplank': [180, 9, '¼ van de plank met 2 el van elke dip'], 'borrel-lichte-plank': [290, 16, '¼ van de plank'],
+  'borrel-caprese': [120, 12, '3 spiesjes'], 'borrel-komkommer-zalm': [80, 10, '5 hapjes'], 'borrel-champis': [60, 4, '¼ van de pan'],
+  'borrel-gambas': [120, 20, 'zo’n 100 g gambas'], 'borrel-kikkererwten': [120, 5, 'een flinke handvol'], 'borrel-eitjes': [120, 11, '3 halve eitjes'],
+  'borrel-padron': [50, 1, '¼ van het bakje'], 'borrel-wrapchips': [290, 9, 'chips van 1 wrap met salsa en guacamole'],
+  'borrel-meloen-ham': [130, 7, '2 partjes'], 'borrel-pan-tomate': [200, 5, '3 toastjes']
+};
+export const BORREL_TIPS = [
+  'Begin met de rauwkostplank: groente vult en kost bijna niets.',
+  'Schep één keer een bordje op en eet niet uit de schalen: dan weet je wat je op hebt.',
+  'Kies 2 of 3 hapjes, niet alles tegelijk. Reken op 300 tot 400 kcal voor de hele borrel.',
+  'Drinken: Cola Zero, bruiswater met citroen of tinto de verano met casera zero. Een glas wijn of een caña is zo’n 100 tot 150 kcal.',
+  'Chips en nootjes: één klein schaaltje voor iedereen samen, of neem de krokante kikkererwten.'
+];
+RECIPES.forEach(x => { const v = VEGA[x.id] || ['', []]; x.vega = v[0]; x.vingr = v[1]; x.kids = KIDS[x.id] || ''; x.oven = OVEN[x.id] || null; x.borrel = BORREL[x.id] || null; });
 // Spaanse namen van de ingrediënten, met lidwoord (handig in de supermarkt en om Spaans te oefenen). Sleutel = de Nederlandse naam precies zoals in het recept.
 export const ES = {
   "Aardappel": "la patata",
@@ -585,7 +674,24 @@ export const ES = {
   "Macaroni": "los macarrones",
   "Pindakaas": "la crema de cacahuete",
   "Satéprikkers": "los palillos de brocheta",
-  "Mozzarellabolletjes": "las bolitas de mozzarella"
+  "Mozzarellabolletjes": "las bolitas de mozzarella",
+  "Radijsjes": "los rábanos",
+  "Magere kwark of skyr": "el queso batido 0% o el skyr",
+  "Verse of gedroogde dille": "el eneldo",
+  "Picos (soepstengeltjes)": "los picos",
+  "Verse basilicum": "la albahaca fresca",
+  "Balsamico-azijn": "el vinagre balsámico",
+  "Gerookte zalm": "el salmón ahumado",
+  "Gambas (gepeld, diepvries)": "las gambas peladas congeladas",
+  "Rode peper (guindilla)": "la guindilla",
+  "Pimientos de Padrón": "los pimientos de Padrón",
+  "Grof zeezout": "la sal gorda",
+  "Avocado": "el aguacate",
+  "Tomaten": "los tomates",
+  "Limoen": "la lima",
+  "Meloen (piel de sapo of galia)": "el melón (piel de sapo o galia)",
+  "Rijpe tomaten": "los tomates maduros",
+  "Rucola": "la rúcula"
 };
 export const byId = id => RECIPES.find(x => x.id === id);
 // Ingrediënt als regel voor de boodschappenlijst (met de Spaanse naam erachter)
@@ -594,7 +700,7 @@ export const shopRow = (g, x) => ({ name: g[0] + (ES[g[0]] ? ' (' + ES[g[0]] + '
 export const recipeShopping = x => x.ingr.concat(x.vingr).filter(g => !g[3]).map(g => shopRow(g, x));
 
 const DC = SLOTS.find(s => s.id === 'd').comps;
-export const recipeKcal = rc => DC.reduce((a, c) => { const o = c.opts[rc.k['d.' + c.id]] || [0, 0, 0, 0]; a.k += o[2]; a.p += o[3]; return a; }, { k: 0, p: 0 });
+export const recipeKcal = rc => rc.borrel ? { k: rc.borrel[0], p: rc.borrel[1] } : DC.reduce((a, c) => { const o = c.opts[rc.k['d.' + c.id]] || [0, 0, 0, 0]; a.k += o[2]; a.p += o[3]; return a; }, { k: 0, p: 0 });
 const foto = (id, w = 600) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 const nf = n => Math.round(n).toLocaleString('nl-NL');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -639,7 +745,7 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
   }
   // Wat eten we vandaag? Kiest uit wat er nu getoond wordt, liefst iets wat deze week nog niet op het menu staat.
   function choose() {
-    let pool = shown(); if (!pool.length) pool = RECIPES;
+    let pool = shown().filter(x => soort === 'borrel' || !x.borrel); if (!pool.length) pool = RECIPES.filter(x => !x.borrel);
     const planned = new Set(getPlan().map(p => p[REC]).filter(Boolean));
     let fresh = pool.filter(x => x.id !== pick && !planned.has(x.id));
     if (!fresh.length) fresh = pool.filter(x => x.id !== pick);
@@ -651,9 +757,9 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
     const t = recipeKcal(x), on = getPlan()[todayIdx()][REC] === x.id;
     return `<div class="rb-pick" aria-live="polite">
       <img src="${foto(x.foto, 600)}" alt="">
-      <div class="rb-pick-txt"><small>Vandaag eten we…</small><b>${esc(x.n)}</b><i>${esc(x.es)}</i><small>⏱ ${x.min} min · ${nf(t.k)} kcal${x.vega ? '' : ' · 🌱 vegetarisch'}</small></div>
+      <div class="rb-pick-txt"><small>${x.borrel ? 'Lekker voor de borrel…' : 'Vandaag eten we…'}</small><b>${esc(x.n)}</b><i>${esc(x.es)}</i><small>⏱ ${x.min} min · ${nf(t.k)} kcal${x.borrel ? ' per portie' : ''}${x.vega ? '' : ' · 🌱 vegetarisch'}</small></div>
       <div class="rb-pick-btns">
-        <button class="btn primary" type="button" data-pickday${on ? ' disabled' : ''}>${on ? '✓ Staat op vandaag' : 'Zet op vandaag'}</button>
+        ${x.borrel ? '' : `<button class="btn primary" type="button" data-pickday${on ? ' disabled' : ''}>${on ? '✓ Staat op vandaag' : 'Zet op vandaag'}</button>`}
         <button class="btn" type="button" data-open="${x.id}">Bekijk recept</button>
         <button class="btn" type="button" data-pick>🎲 Nog eens</button>
       </div></div>`;
@@ -670,11 +776,12 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
     }<button class="chip" role="tab" data-soort="alle" aria-selected="${soort === 'alle'}">Alles</button></div>
     <div class="chips rb-filter" aria-label="Filters">${FILTERS.map(f => `<button class="chip" type="button" data-fil="${f.id}" aria-pressed="${fil[f.g] === f.id}">${f.n}</button>`).join('')}</div>
     <p class="mut rb-sub">${s ? `${esc(s.n)}: ${esc(s.sub)}.` : 'Alle recepten.'} ${items.length} ${items.length === 1 ? 'recept' : 'recepten'}${anyF ? ' met deze filters · <button class="btn link rb-clear" type="button" data-clearfil>filters wissen</button>' : ''}. Tik op een recept voor ingrediënten en bereiding. Calorieën gelden voor jouw portie.</p>
+    ${soort === 'borrel' ? `<div class="rb-tip rb-kidtips"><b>🫒 Borrelen terwijl je afvalt</b><ul>${BORREL_TIPS.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
     ${fil.kind ? `<div class="rb-kids rb-kidtips"><b>🧒 Zo gaan ze stap voor stap meer eten</b><ul>${KIND_TIPS.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
     ${items.length ? '' : `<p class="rb-empty">Geen recept dat hierbij past. Probeer <button class="btn link" type="button" data-soort="alle">Alles</button> of <button class="btn link" type="button" data-clearfil>wis de filters</button>.</p>`}
     <div class="rb-grid">${items.map(x => { const t = recipeKcal(x); return `<button class="rb-card" type="button" data-open="${x.id}">
       <img src="${foto(x.foto, 400)}" alt="" loading="lazy">
-      <span class="rb-txt"><b>${esc(x.n)}</b>${x.vega ? '' : '<em class="rb-veg">🌱 vegetarisch</em>'}<i>${esc(x.es)}</i><small>⏱ ${x.min} min${x.oven ? ' · 🔥 oven' : ''} · ${nf(t.k)} kcal · ${nf(t.p)} g eiwit</small></span></button>`; }).join('')}</div>
+      <span class="rb-txt"><b>${esc(x.n)}</b>${x.vega ? '' : '<em class="rb-veg">🌱 vegetarisch</em>'}<i>${esc(x.es)}</i><small>⏱ ${x.min} min${x.oven ? ' · 🔥 oven' : ''} · ${nf(t.k)} kcal${x.borrel ? ' per portie' : ''} · ${nf(t.p)} g eiwit</small></span></button>`; }).join('')}</div>
     <p class="mut rb-credit">Foto’s: <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>, gratis te gebruiken. De gerechten zelf hoeven er natuurlijk niet precies zo uit te zien.</p>`;
   }
 
@@ -690,13 +797,13 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
       <h2>${esc(x.n)}</h2>
       <p class="rb-es">${esc(x.es)}</p>
       <p class="rb-meta"><span>⏱ ${x.min} min</span>${x.oven ? `<span>🔪 ${x.oven[0]} min snijden · 🔥 ${x.oven[1]} min oven</span>` : ''}${ss.map(q => `<span>${esc(q.n)} · ${esc(q.sub)}</span>`).join('')}<span>Voor 4 personen</span></p>
-      <div class="rb-kcal"><b>${nf(t.k)} kcal</b> · ${nf(t.p)} g eiwit <small>jouw portie</small></div>
+      <div class="rb-kcal"><b>${nf(t.k)} kcal</b> · ${nf(t.p)} g eiwit <small>${x.borrel ? 'per portie: ' + esc(x.borrel[2]) : 'jouw portie'}</small></div>
       <p class="rb-tip">💡 ${esc(x.tip)}</p>
       <p class="rb-kids">🧒 <b>Voor de kinderen:</b> ${esc(x.kids)}</p>
       <p class="rb-vega">🌱 <b>Vega-variant:</b> ${x.vega ? esc(x.vega) : 'dit recept is al vegetarisch.'}</p>
-      <h3>Zet op het menu</h3>
+      ${x.borrel ? '' : `<h3>Zet op het menu</h3>
       <div class="rb-days">${days.map((d, i) => { const on = plan[d][REC] === x.id, fit = fitDays.includes(d); return `<button class="chip${fit ? ' fit' : ''}" type="button" data-day="${d}" aria-pressed="${on}">${on ? '✓ ' : ''}${i ? DAYS[d].slice(0, 2) : 'Vandaag'}</button>`; }).join('')}</div>
-      <p class="mut rb-small">Blauw omrand = past bij die dag. Het avondeten in het weekmenu wordt dan ingesteld op dit recept.</p>
+      <p class="mut rb-small">Blauw omrand = past bij die dag. Het avondeten in het weekmenu wordt dan ingesteld op dit recept.</p>`}
       <h3>Ingrediënten <small>voor 4</small></h3>
       <ul class="rb-ingr">${x.ingr.map((g, i) => ingrRow(g, i)).join('')}</ul>
       ${x.vingr.length ? `<h4 class="rb-vh">🌱 Erbij voor de vega-variant</h4><ul class="rb-ingr">${x.vingr.map((g, i) => ingrRow(g, 'v' + i)).join('')}</ul>` : ''}
