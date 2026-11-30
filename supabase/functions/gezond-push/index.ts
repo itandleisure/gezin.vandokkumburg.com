@@ -37,7 +37,7 @@ const MSG: Record<string, { title: string; body: string }> = {
 };
 
 // Padelpauze (van, tot en met): geen padelmelding op ma/wo, maar een wandelmelding. Zelfde lijst als PADEL_PAUZE in padel.js.
-const PADEL_PAUZE = [['2026-12-01', '2026-12-31']];
+const PADEL_PAUZE = [['2026-11-30', '2026-12-31']];
 const padelPauze = (day: string) => PADEL_PAUZE.some(([a, b]) => day >= a && day <= b);
 
 async function keys() {

@@ -2,7 +2,7 @@
 // PADEL_PAUZE: periodes (van, tot en met) zonder padel, bijv. om een blessure te laten herstellen.
 // Dan staat er op ma en wo wandelen van 11 tot 12, telt de padelreeks niet als gebroken en komen er geen padelmeldingen.
 // Na de einddatum komt padel vanzelf terug. Dezelfde lijst staat in supabase/functions/gezond-push/index.ts: pas die samen aan.
-export const PADEL_PAUZE = [['2026-12-01', '2026-12-31']];
+export const PADEL_PAUZE = [['2026-11-30', '2026-12-31']];
 const pad = n => String(n).padStart(2, '0');
 const isoOf = d => (typeof d === 'string' ? d : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
 const dowOf = d => (new Date(isoOf(d) + 'T12:00:00').getDay() + 6) % 7;
