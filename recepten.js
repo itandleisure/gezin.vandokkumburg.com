@@ -248,7 +248,48 @@ export const RECIPES = [
   r('kind-patat-frikandel', 'zondag', 'Patatavond met frikandel en een proefbordje', 'Patatas fritas con frikandel', 30, 10183543, [6, 12, 4, 4],
     [['Ovenfriet of airfryerfriet', '1 kg', B], ['Frikandellen (diepvries)', '6 stuks', V], ['Komkommer', '1 stuk', G], ['Wortel', '3 stuks', G], ['Snoeptomaatjes', '250 g', G], ['Appelmoes', '1 pot', 'Fruit'], ['Fritessaus', '1 fles', BA, 1]],
     ['Bak de friet en de frikandellen in de oven of airfryer.', 'Snijd komkommer en wortel in staafjes en zet ze met de tomaatjes op een "proefbordje" midden op tafel.', 'Zet appelmoes in een schaaltje erbij.', 'Iedereen pakt zelf: friet en frikandel zoals altijd, en van het proefbordje wie wil.'],
-    'Jouw portie: één frikandel, een kleine portie friet en een flinke hap van het proefbordje. Fritessaus in een klein schaaltje.')
+    'Jouw portie: één frikandel, een kleine portie friet en een flinke hap van het proefbordje. Fritessaus in een klein schaaltje.'),
+  // ---------- Kinderen, deel 2: meer met rijst en pasta (spaghetti, macaroni) ----------
+  r('kind-rijstbordje-kip', 'snel', 'Rijstbordje met kipblokjes, mais en komkommer', 'Plato de arroz con pollo y maíz', 20, 10696501, [0, 10, 3, 1],
+    [['Rijst', '280 g droog', B], ['Kipfilet', '500 g', V], ['Mais (blik)', '1 klein blik', BA], ['Doperwten (diepvries)', '300 g', G], ['Komkommer', '1 stuk', G], ['Paprikapoeder (zoet)', '1 tl', BA, 1], ['Olijfolie', '1 el', BA, 1]],
+    ['Kook de rijst. Doe de laatste 4 minuten de doperwten erbij.', 'Snijd de kip in blokjes, bestrooi met paprikapoeder en zout en bak ze 6 minuten.', 'Warm de mais kort op en snijd de komkommer in staafjes.', 'Leg alles in eigen vakjes op het bord of in schaaltjes op tafel.'],
+    'Jouw bord: een kleine schep rijst, veel kip, doperwten en komkommer.'),
+  r('kind-rode-rijst', 'snel', 'Rode tomatenrijst met gebakken ei', 'Arroz rojo con huevo frito', 25, 8688803, [11, 9, 3, 1],
+    [['Rijst', '280 g droog', B], ['Tomate frito', '1 pak (400 g)', BA], ['Rode paprika', '1 stuk', G], ['Ui', '1 stuk', G], ['Eieren', '6 stuks', V], ['Komkommer', '1 stuk', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Kook de rijst.', 'Bak ui en paprika zacht in de olie, doe de tomatensaus erbij en pureer glad met de staafmixer.', 'Schep een deel van de rijst door de saus: rode rijst. Houd een schaal witte rijst apart.', 'Bak de eieren en leg ze erop. Komkommer ernaast.'],
+    'Typisch Spaans gezinseten. Jouw portie: kleine schep rijst, 2 eieren en een flinke schep paprika-tomaat.'),
+  r('kind-honingkip', 'snel', 'Honingkip met rijst en broccoliboompjes', 'Pollo a la miel con arroz y brócoli', 25, 6113813, [0, 0, 3, 1],
+    [['Rijst', '280 g droog', B], ['Kipfilet', '500 g', V], ['Broccoli', '2 stronken', G], ['Honing', '1 el', BA, 1], ['Sojasaus', '2 el', BA], ['Olijfolie', '1 el', BA, 1]],
+    ['Kook de rijst.', 'Kook de broccoliroosjes 5 minuten: niet langer, dan blijven het stevige "boompjes".', 'Bak de kip in blokjes 6 minuten. Roer honing en sojasaus erdoor en laat 1 minuut plakkerig worden.', 'Alles los naast elkaar op het bord.'],
+    'Een theelepel honing per persoon is genoeg. Neem zelf extra broccoli.'),
+  r('kind-kipspiesjes-pinda', 'tijd', 'Kipspiesjes met rijst en pindakaasdip', 'Brochetas de pollo con salsa de cacahuete', 30, 17312401, [0, 12, 3, 1],
+    [['Rijst', '280 g droog', B], ['Kipfilet', '500 g', V], ['Satéprikkers', '1 pak', O, 1], ['Pindakaas', '3 el', BA], ['Sojasaus', '1 el', BA], ['Komkommer', '1 stuk', G], ['Worteltjes', '300 g', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Kook de rijst.', 'Snijd de kip in blokjes en laat de kinderen ze aan de prikkers rijgen.', 'Bak de spiesjes 8 minuten in de grillpan of 15 minuten in de oven op 200 °C.', 'Roer pindakaas, sojasaus en 4 el heet water tot een dip.', 'Komkommer en worteltjes als staafjes erbij, om ook in de dip te dopen.'],
+    'Pindakaasdip is calorierijk: neem 1 el voor jezelf. Veel staafjes erbij.'),
+  r('kind-kaasrijst-oven', 'tijd', 'Kaasrijst uit de oven met erwtjes', 'Arroz gratinado con queso y guisantes', 40, 16365845, [11, 10, 3, 1],
+    [['Rijst', '280 g droog', B], ['Eieren', '3 stuks', V], ['Melk (halfvol)', '200 ml', Z], ['Geraspte kaas', '150 g', Z], ['Doperwten (diepvries)', '300 g', G], ['Wortel', '2 stuks', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Verwarm de oven voor op 200 °C en kook de rijst.', 'Rasp de wortel fijn. Meng rijst, doperwten, wortel, eieren, melk en de helft van de kaas.', 'Doe alles in een ingevette ovenschaal en strooi de rest van de kaas erover.', 'Bak 20 minuten tot de bovenkant goudbruin is. Snijd in vierkantjes.'],
+    'Lekker met een salade erbij. Restjes zijn de volgende dag koud ook prima.'),
+  r('kind-spaghetti-balletjes', 'tijd', 'Spaghetti met mini-balletjes', 'Espaguetis con albondiguitas', 35, 6248797, [2, 3, 2, 2],
+    [['Spaghetti', '350 g', B], ['Mager rundergehakt', '500 g', V], ['Ei', '1 stuk', V], ['Paneermeel', '3 el', BA, 1], ['Tomate frito of passata', '1 pak (400 g)', BA], ['Wortel', '2 stuks', G], ['Geraspte kaas', '75 g', Z], ['Olijfolie', '1 el', BA, 1]],
+    ['Meng gehakt, ei, paneermeel en zout en draai er samen met de kinderen knikkerkleine balletjes van.', 'Bak de balletjes in 8 minuten rondom bruin.', 'Rasp de wortel fijn, warm hem 5 minuten met de tomatensaus en pureer glad.', 'Kook de spaghetti. Zet spaghetti, balletjes, saus en kaas los op tafel.'],
+    'Jouw portie: 75 g spaghetti en een flinke schep balletjes met saus.'),
+  r('kind-macaroni-ham-kaas', 'snel', 'Macaroni met hamblokjes, kaas en doperwten', 'Macarrones con jamón, queso y guisantes', 20, 11889305, [8, 10, 2, 1],
+    [['Macaroni', '350 g', B], ['Hamblokjes (taquitos de jamón)', '200 g', V], ['Doperwten (diepvries)', '300 g', G], ['Geraspte kaas', '100 g', Z], ['Olijfolie', '1 el', BA, 1]],
+    ['Kook de macaroni. Doe de laatste 4 minuten de doperwten erbij.', 'Bak de hamblokjes 3 minuten in de olie.', 'Giet de macaroni af en schep ham en kaas erdoor, of zet alles los op tafel.'],
+    'Een echte "droge pasta" maar met eiwit en groente. Jouw portie: 75 g macaroni.'),
+  r('kind-spaghetti-ei', 'snel', 'Spaghetti met roerei, kaas en erwtjes', 'Espaguetis con huevo revuelto y queso', 15, 1373915, [11, 10, 2, 1],
+    [['Spaghetti', '350 g', B], ['Eieren', '6 stuks', V], ['Doperwten (diepvries)', '300 g', G], ['Geraspte kaas', '75 g', Z], ['Snoeptomaatjes', '250 g', G], ['Olijfolie', '1 el', BA, 1]],
+    ['Kook de spaghetti. Doe de laatste 4 minuten de doperwten erbij.', 'Bak de eieren als roerei.', 'Schep roerei en kaas door de spaghetti, of geef alles los.', 'Tomaatjes ernaast.'],
+    'Snelste avondeten in het boekje: 15 minuten. Jouw portie: 75 g spaghetti met 2 eieren.'),
+  r('kind-pastasalade', 'snel', 'Pastasalade met mozzarellabolletjes, komkommer en mais', 'Ensalada de pasta con mozzarella', 20, 6327594, [15, 12, 2, 0],
+    [['Macaroni', '350 g', B], ['Mozzarellabolletjes', '2 bakjes', Z], ['Komkommer', '1 stuk', G], ['Snoeptomaatjes', '250 g', G], ['Mais (blik)', '1 klein blik', BA], ['Olijfolie', '2 el', BA, 1]],
+    ['Kook de macaroni, spoel hem af met koud water en schep er een scheutje olie door.', 'Snijd de komkommer in blokjes en halveer de tomaatjes.', 'Zet pasta, mozzarella, komkommer, tomaatjes en mais in schaaltjes: iedereen maakt zijn eigen salade.'],
+    'Fijn op een warme dag of mee naar het strand. Jouw kom: veel groente en mozzarella, 75 g pasta.'),
+  r('kind-macaroni-gehakt', 'tijd', 'Macaroni met gehakt en verstopte groente', 'Macarrones con carne picada', 30, 21906876, [2, 9, 2, 2],
+    [['Macaroni', '350 g', B], ['Mager rundergehakt', '400 g', V], ['Tomate frito of passata', '1 pak (400 g)', BA], ['Ui', '1 stuk', G], ['Rode paprika', '1 stuk', G], ['Courgette', '1 stuk', G], ['Geraspte kaas', '75 g', Z], ['Olijfolie', '1 el', BA, 1]],
+    ['Kook de macaroni.', 'Rasp courgette en ui fijn en snijd de paprika heel klein.', 'Rul het gehakt in de olie, doe de groente erbij en bak 5 minuten.', 'Schep er eerst een portie los gehakt uit voor de kinderen. Roer daarna de tomatensaus door de rest.', 'Kaas apart op tafel.'],
+    'Echte gezinsklassieker. Jouw portie: 75 g macaroni en veel saus met groente.')
 ];
 // Vega-variant per recept: de partner van Frans eet geen vlees en vis, wel eieren en zuivel.
 // [uitleg, extra ingrediënten]. Lege uitleg = het recept is al vegetarisch.
@@ -289,7 +330,17 @@ const VEGA = {
   'kind-kippenvleugels': ['Leg voor je partner plakken halloumi of vegetarische kipstukjes op een eigen hoek van de bakplaat, het laatste kwartier.', [['Halloumi', '1 blok', Z]]],
   'kind-wraps-zelf': ['Bak voor je partner kikkererwten of halloumi in een eigen pannetje als vulling.', [['Kikkererwten (pot)', '1 pot', BA]]],
   'kind-pizzagezichtjes': ['', []],
-  'kind-patat-frikandel': ['Bak voor je partner een kaassoufflé of vegetarische frikandel mee.', [['Kaassoufflés (diepvries)', '2 stuks', V]]]
+  'kind-patat-frikandel': ['Bak voor je partner een kaassoufflé of vegetarische frikandel mee.', [['Kaassoufflés (diepvries)', '2 stuks', V]]],
+  'kind-rijstbordje-kip': ['Bak voor je partner halloumi of kikkererwten in een eigen pannetje.', [['Halloumi', '1 blok', Z]]],
+  'kind-rode-rijst': ['', []],
+  'kind-honingkip': ['Bak voor je partner blokjes halloumi of tofu met dezelfde honing en soja.', [['Halloumi', '1 blok', Z]]],
+  'kind-kipspiesjes-pinda': ['Rijg voor je partner spiesjes van halloumi en paprika, met dezelfde dip.', [['Halloumi', '1 blok', Z]]],
+  'kind-kaasrijst-oven': ['', []],
+  'kind-spaghetti-balletjes': ['Bak vegetarische balletjes in een eigen pannetje.', [['Vegetarische balletjes', '1 pak', V]]],
+  'kind-macaroni-ham-kaas': ['Schep een portie af voordat de ham erbij gaat en doe er een gebakken ei bij.', [['Eieren', '2 stuks', V]]],
+  'kind-spaghetti-ei': ['', []],
+  'kind-pastasalade': ['', []],
+  'kind-macaroni-gehakt': ['Bak vega gehakt met dezelfde groente in een eigen pan.', [['Vega gehakt', '1 pak', V]]]
 };
 
 // Zo serveer je het voor de kinderen: zij eten het liefst pasta of rijst los, zonder saus erdoor, en alles naast elkaar op het bord.
@@ -348,14 +399,24 @@ const KIDS = {
   'kind-kippenvleugels': 'Vertrouwd voor de oudste: kippenvleugels. Vertrouwd voor de jongste: witte rijst. Nieuw stapje: een maiskolfje vasthouden en afknagen is leuk. Doperwten los in een eigen hoekje.',
   'kind-wraps-zelf': 'Ze vullen hun wrap helemaal zelf. Vertrouwd: kip en kaas. Nieuw stapje: kies één groente uit de schaaltjes. Geen dwang, wel de regel "één ding van de groente op je bord".',
   'kind-pizzagezichtjes': 'Pizza en spelen in één. Ze leggen zelf een gezicht met groente: wat ze zelf neerleggen, eten ze vaker op. De jongste mag ook alleen kaas en tomaat: dat is ook goed.',
-  'kind-patat-frikandel': 'Vertrouwd: patat en frikandel, daar verandert niets aan. Nieuw stapje: het proefbordje met staafjes in het midden. Niets moet, wel samen dippen in de appelmoes of fritessaus.'
+  'kind-patat-frikandel': 'Vertrouwd: patat en frikandel, daar verandert niets aan. Nieuw stapje: het proefbordje met staafjes in het midden. Niets moet, wel samen dippen in de appelmoes of fritessaus.',
+  'kind-rijstbordje-kip': 'Vertrouwd: witte rijst. Nieuw stapje: kipblokjes en mais in een eigen vakje. Een bord met vakjes (of een muffinvorm als bord) maakt het een spelletje.',
+  'kind-rode-rijst': 'Vertrouwd: rijst, en tomaat kennen ze van de soep. Nieuw stapje: de rijst wordt rood. Begin met een lepel rode rijst naast hun witte rijst.',
+  'kind-honingkip': 'Vertrouwd: rijst en kip. Nieuw stapje: broccoli als "boompjes". Laat ze het bos op hun bord bouwen; één boompje opeten is al winst.',
+  'kind-kipspiesjes-pinda': 'Vertrouwd voor de jongste: pindakaas! Nu als dip bij de kip en rijst. Vertrouwd voor de oudste: kip. Zelf rijgen maakt het leuk.',
+  'kind-kaasrijst-oven': 'Vertrouwd: rijst en kaas. Nieuw stapje: erwtjes en geraspte wortel zitten erdoor, met een krokant kaaslaagje erop. Vierkantjes uit de hand eten mag.',
+  'kind-spaghetti-balletjes': 'Vertrouwd: spaghetti, gewoon droog of met een beetje saus. Nieuw stapje: zelfgedraaide mini-balletjes, saus met verstopte wortel in een kommetje.',
+  'kind-macaroni-ham-kaas': 'Vertrouwd: droge macaroni. Nieuw stapje: hamblokjes en kaas erdoor, of los ernaast. Doperwten mogen ze eruit vissen: dat is ook proeven.',
+  'kind-spaghetti-ei': 'Vertrouwd: droge spaghetti. Nieuw stapje: roerei en kaas erdoor. Lekker zacht en mild, dus een kleine stap.',
+  'kind-pastasalade': 'Iedereen maakt zijn eigen bakje: kies uit pasta, kaasbolletjes, komkommer, tomaat en mais. Regel: één ding uit de groenteschaaltjes.',
+  'kind-macaroni-gehakt': 'Vertrouwd: macaroni. Schep hun gehakt uit de pan voordat de saus erdoor gaat, en geef macaroni en gehakt los. De verstopte groente zit dan al in het gehakt.'
 };
 // Oven en bakplaat: [minuten snijden, minuten in de oven]. Daarna heb je je handen vrij.
 const OVEN = {
   'pollo-al-horno': [15, 40], 'dorada-horno': [15, 35], 'halloumi-ovenschotel': [10, 35], 'ovenpasta': [20, 15], 'wraps-oven': [20, 15],
   'lasagne-vega': [25, 35], 'veggieburgers': [10, 30], 'pasta-feta-oven': [5, 25], 'huevos-rotos': [10, 25], 'gnocchi-bakplaat': [5, 25],
   'bakplaat-kip': [15, 40], 'bakplaat-worstjes': [10, 35], 'bakplaat-vis': [10, 30], 'bakplaat-bloemkool': [10, 35], 'ovenschotel-broccoli': [15, 40], 'gehaktballen-oven': [15, 35],
-  'kind-kippenvleugels': [10, 35], 'kind-pizzagezichtjes': [20, 10]
+  'kind-kippenvleugels': [10, 35], 'kind-pizzagezichtjes': [20, 10], 'kind-kaasrijst-oven': [15, 20]
 };
 RECIPES.forEach(x => { const v = VEGA[x.id] || ['', []]; x.vega = v[0]; x.vingr = v[1]; x.kids = KIDS[x.id] || ''; x.oven = OVEN[x.id] || null; });
 // Spaanse namen van de ingrediënten, met lidwoord (handig in de supermarkt en om Spaans te oefenen). Sleutel = de Nederlandse naam precies zoals in het recept.
@@ -519,7 +580,12 @@ export const ES = {
   "Vegetarische schnitzel": "el filete empanado vegetal",
   "Kaassoufflés (diepvries)": "los soufflés de queso congelados",
   "Boter of olie om te bakken": "la mantequilla o el aceite para freír",
-  "Oregano": "el orégano"
+  "Oregano": "el orégano",
+  "Spaghetti": "los espaguetis",
+  "Macaroni": "los macarrones",
+  "Pindakaas": "la crema de cacahuete",
+  "Satéprikkers": "los palillos de brocheta",
+  "Mozzarellabolletjes": "las bolitas de mozzarella"
 };
 export const byId = id => RECIPES.find(x => x.id === id);
 // Ingrediënt als regel voor de boodschappenlijst (met de Spaanse naam erachter)
