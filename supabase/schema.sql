@@ -597,3 +597,23 @@ drop policy if exists "documenten: gezin wijzigen" on storage.objects;
 create policy "documenten: gezin wijzigen" on storage.objects for update to authenticated using (bucket_id = 'documenten') with check (bucket_id = 'documenten');
 drop policy if exists "documenten: gezin verwijderen" on storage.objects;
 create policy "documenten: gezin verwijderen" on storage.objects for delete to authenticated using (bucket_id = 'documenten');
+
+-- ---------- Co-ouderschap: bij wie zijn de kinderen (Frans of Samantha) ----------
+-- Het vaste ritme (2 op, 2 af) rekent coouder.js zelf uit. Hier staan alleen de dagen die afwijken, of een notitie.
+-- parent leeg = volgens ritme, alleen een notitie. Gedeeld met het gezin.
+create table if not exists public.coouder_dagen (
+  day date primary key,
+  parent text check (parent in ('frans', 'samantha')),
+  note text not null default '' check (length(note) <= 120),
+  updated_by uuid default auth.uid() references auth.users(id) on delete set null,
+  updated_at timestamptz default now()
+);
+grant select, insert, update, delete on public.coouder_dagen to authenticated;
+revoke all on public.coouder_dagen from anon;
+alter table public.coouder_dagen enable row level security;
+drop policy if exists "alleen gezin" on public.coouder_dagen;
+create policy "alleen gezin" on public.coouder_dagen for all to authenticated using (true) with check (true);
+do $$ begin
+  alter publication supabase_realtime add table public.coouder_dagen;
+exception when duplicate_object then null;
+end $$;

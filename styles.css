@@ -898,3 +898,21 @@ dialog{overflow-x:hidden;overscroll-behavior:contain}
 #dlgFields input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
 #dlgFields input[type=date]::-webkit-date-and-time-value{text-align:left}
 #dlgFields label[hidden]{display:none}
+
+/* Co-ouderschap: Frans = azulejo-blauw, Samantha = terracotta */
+.co-f{--co:var(--blue)}.co-s{--co:var(--terra)}
+.co-now{margin:4px 0 12px;padding:14px 16px;border-radius:14px;background:var(--co);color:var(--bg);display:flex;flex-direction:column;gap:2px}
+.co-now b{font-size:20px}
+.co-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.co-nav h3{margin:0;font-size:18px;text-transform:capitalize}
+.co-nav .btn{min-width:48px;font-size:22px}
+.co-legend{display:flex;gap:14px;font-size:13px;font-weight:600;margin-bottom:8px}
+.co-legend .co-f,.co-legend .co-s{color:var(--co)}
+.co-legend .co-x{color:var(--mut,inherit)}
+.co-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.co-wd{text-align:center;font-size:12px;font-weight:600;opacity:.7}
+.co-day{min-height:48px;border:0;border-radius:10px;background:var(--co);color:var(--bg);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:2px}
+.co-day b{font-size:16px}.co-day small{font-size:11px;font-weight:600}
+.co-day.today{outline:3px solid var(--ok);outline-offset:1px}
+.co-day.off{background:var(--card);color:inherit;opacity:.5;cursor:default}
+.co-block{margin:6px 0;padding:8px 12px;border-left:5px solid var(--co,var(--line));background:var(--card);border-radius:8px}

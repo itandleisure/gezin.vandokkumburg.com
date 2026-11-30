@@ -1,0 +1,121 @@
+// Tabblad Co-ouderschap (#coouder): bij wie zijn de kinderen op welke dag, Frans of Samantha.
+// Basis is een vast ritme (base()): start vrijdagavond 4 december 2026, eerst twee blokken van 5 dagen
+// (4–9 dec Frans, 10–14 dec Samantha), daarna vanaf 15 december 2 dagen op, 2 dagen af, beginnend bij Frans.
+// Uitzonderingen (ruilen, kerst, oud en nieuw) staan per dag in de tabel `coouder_dagen`; die gaan voor het ritme.
+// Tik op een dag: kies Frans, Samantha of "Volgens ritme", met een optionele notitie (bijv. "kerstavond").
+// Gedeeld met het gezin. Afspraken zelf staan in Apple Agenda; dit is alleen wie de kinderen heeft.
+
+export const PARENTS = { frans: 'Frans', samantha: 'Samantha' };
+export const START = '2026-12-04';          // eerste dag van het schema (vrijdagavond overdracht)
+const BLOCKS = [['2026-12-04', '2026-12-09', 'frans'], ['2026-12-10', '2026-12-14', 'samantha']];
+const ANCHOR = '2026-12-15';                // vanaf hier 2 op, 2 af; ANCHOR en de dag erna = Frans
+const RITME = 'Volgens ritme';
+
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const today = () => iso(new Date());
+
+// Het vaste ritme zonder uitzonderingen; null vóór de start
+export function base(day) {
+  if (day < START) return null;
+  for (const [a, b, p] of BLOCKS) if (day >= a && day <= b) return p;
+  const n = daysBetween(ANCHOR, day);
+  return Math.floor(n / 2) % 2 === 0 ? 'frans' : 'samantha';
+}
+// Wie heeft de kinderen op `day`: eerst een uitzondering uit de tabel, anders het ritme
+export function who(day, rows) {
+  const r = rows.find(x => x.day === day);
+  return r && PARENTS[r.parent] ? r.parent : base(day);
+}
+
+// ctx: { root, sb, esc, run, toast, openDialog, load, getItems, isMissing }
+export function mountCoouder(ctx) {
+  const { root, sb, esc, run, toast } = ctx;
+  let month = null; // 'JJJJ-MM' die nu getoond wordt
+  root.innerHTML = `<div id="coNow"></div>
+    <div class="co-nav"><button class="btn" data-act="prev" aria-label="Vorige maand">‹</button><h3 id="coMonth"></h3><button class="btn" data-act="next" aria-label="Volgende maand">›</button></div>
+    <div class="co-legend"><span class="co-f">Frans</span><span class="co-s">Samantha</span><span class="co-x">● aangepast</span></div>
+    <div class="co-grid" id="coGrid"></div>
+    <p class="ls-hint">Tik op een dag om hem om te zetten of er een notitie bij te zetten.</p>
+    <div id="coList"></div>`;
+  const now = root.querySelector('#coNow'), grid = root.querySelector('#coGrid'), list = root.querySelector('#coList'), title = root.querySelector('#coMonth');
+
+  function render() {
+    const rows = ctx.isMissing() ? [] : ctx.getItems(), t0 = today();
+    if (!month) month = (t0 < START ? START : t0).slice(0, 7);
+    // Bovenaan: vandaag en de volgende wissel
+    const ref = t0 < START ? START : t0, cur = who(ref, rows);
+    let next = null;
+    for (let i = 1; i < 120; i++) { const d = addDays(ref, i); if (who(d, rows) !== cur) { next = d; break; } }
+    now.innerHTML = `<div class="co-now ${cur === 'frans' ? 'co-f' : 'co-s'}">
+      <small>${t0 < START ? 'Start vrijdagavond 4 december' : 'Vandaag'}</small>
+      <b>Kinderen bij ${esc(PARENTS[cur])}</b>
+      ${next ? `<small>Wissel: ${esc(parse(next).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))} naar ${esc(PARENTS[who(next, rows)])}</small>` : ''}
+    </div>${ctx.isMissing() ? '<p class="empty">Aanpassingen kunnen nog niet bewaard worden: de tabel staat nog niet in de database. Het ritme zie je wel.</p>' : ''}`;
+    // Maandkalender, maandag eerst
+    const first = month + '-01', d0 = parse(first);
+    title.textContent = d0.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
+    const lead = (d0.getDay() + 6) % 7, len = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate();
+    let html = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(w => `<span class="co-wd">${w}</span>`).join('');
+    html += '<span></span>'.repeat(lead);
+    for (let i = 0; i < len; i++) {
+      const d = addDays(first, i), p = who(d, rows), r = rows.find(x => x.day === d);
+      const changed = r && PARENTS[r.parent] && r.parent !== base(d);
+      html += p ? `<button class="co-day ${p === 'frans' ? 'co-f' : 'co-s'}${d === t0 ? ' today' : ''}" data-act="day" data-d="${d}" aria-label="${esc(parse(d).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))}: ${esc(PARENTS[p])}${r?.note ? ', ' + esc(r.note) : ''}">
+          <b>${i + 1}</b><small>${p === 'frans' ? 'F' : 'S'}${changed ? ' ●' : ''}${r?.note ? ' ✎' : ''}</small></button>`
+        : `<span class="co-day off"><b>${i + 1}</b></span>`;
+    }
+    grid.innerHTML = html;
+    // Daaronder: de blokken van deze maand, met notities
+    const blocks = [];
+    for (let i = 0; i < len; i++) {
+      const d = addDays(first, i), p = who(d, rows); if (!p) continue;
+      const last = blocks[blocks.length - 1];
+      if (last && last.p === p) last.to = d; else blocks.push({ p, from: d, to: d });
+    }
+    const fmt = s => parse(s).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+    const notes = rows.filter(r => r.note && r.day.startsWith(month)).sort((a, b) => (a.day < b.day ? -1 : 1));
+    list.innerHTML = blocks.length ? `<div class="group"><h3><span>Blokken deze maand</span></h3>${blocks.map(b =>
+      `<p class="co-block ${b.p === 'frans' ? 'co-f' : 'co-s'}"><b>${esc(PARENTS[b.p])}</b> ${esc(fmt(b.from))}${b.to !== b.from ? ' t/m ' + esc(fmt(b.to)) : ''} <small>(${daysBetween(b.from, b.to) + 1} ${b.to !== b.from ? 'dagen' : 'dag'})</small></p>`).join('')}</div>` : '';
+    if (notes.length) list.innerHTML += `<div class="group"><h3><span>Notities</span></h3>${notes.map(r => `<p class="co-block"><b>${esc(fmt(r.day))}</b> ${esc(r.note)}</p>`).join('')}</div>`;
+  }
+
+  function edit(day) {
+    if (ctx.isMissing()) { toast('De database is nog niet klaar voor aanpassingen'); return; }
+    const rows = ctx.getItems(), r = rows.find(x => x.day === day), b = base(day);
+    const opts = [`${RITME} (${PARENTS[b]})`, 'Frans', 'Samantha'];
+    ctx.openDialog({
+      title: parse(day).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }),
+      fields: [
+        { name: 'parent', label: 'Bij wie zijn de kinderen?', type: 'select', options: opts, value: r && PARENTS[r.parent] ? PARENTS[r.parent] : opts[0] },
+        { name: 'note', label: 'Notitie (optioneel, bijv. kerstavond of ruil)', value: r?.note || '' }
+      ],
+      onSave: async v => {
+        const parent = v.parent === 'Frans' ? 'frans' : v.parent === 'Samantha' ? 'samantha' : null;
+        const note = (v.note || '').slice(0, 120);
+        // Volgens ritme en geen notitie: de uitzondering weghalen
+        const ok = !parent && !note
+          ? (r ? await run(sb.from('coouder_dagen').delete().eq('day', day), 'Terug naar het ritme') : true)
+          : await run(sb.from('coouder_dagen').upsert({ day, parent, note, updated_at: new Date().toISOString() }), 'Opgeslagen');
+        if (ok) { await ctx.load('coouder_dagen'); render(); }
+        return ok;
+      }
+    });
+  }
+
+  root.addEventListener('click', ev => {
+    const el = ev.target.closest('[data-act]'); if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'prev' || act === 'next') {
+      const d = parse(month + '-01'); d.setMonth(d.getMonth() + (act === 'next' ? 1 : -1));
+      const m = iso(d).slice(0, 7); if (m < START.slice(0, 7)) return;
+      month = m; render(); return;
+    }
+    if (act === 'day') edit(el.dataset.d);
+  });
+
+  return { render };
+}
