@@ -339,7 +339,36 @@ export const RECIPES = [
   r('borrel-pan-tomate', 'borrel', 'Pan con tomate, kleine toastjes', 'Pan con tomate', 10, 5975472, [7, 11, -1, -1],
     [['Stokbrood (barra)', '1 stuk', B], ['Rijpe tomaten', '3 stuks', G], ['Knoflook', '1 teentje', G], ['Olijfolie', '1 el', BA, 1]],
     ['Snijd het stokbrood in dunne plakjes en rooster ze in de oven of broodrooster.', 'Wrijf elk toastje in met knoflook.', 'Rasp de tomaten op een grove rasp en schep het tomatenmoes erop. Een paar druppels olie en zout.'],
-    'Dunne plakjes en de olie druppelen, niet gieten.')
+    'Dunne plakjes en de olie druppelen, niet gieten.'),
+  // ---------- Borrelen met chips (dec 2026): wel chips, maar slim ----------
+  r('borrel-chips-dips', 'borrel', 'Chips met drie lichte dips', 'Patatas fritas con tres salsas ligeras', 10, 7886048, [7, 12, -1, -1],
+    [['Chips (liefst al horno of ovengebakken)', '1 zak (150 g)', BA], ['Magere kwark of skyr', '250 g', Z], ['Komkommer', '1 stuk', G], ['Knoflook', '1 teentje', G], ['Hummus', '1 bakje', Z], ['Salsa uit een pot (tomaat)', '1 pot', BA], ['Worteltjes', '300 g', G]],
+    ['Rasp de halve komkommer en knijp het vocht eruit. Roer hem met de kwark, knoflook en zout tot tzatziki.', 'Zet tzatziki, hummus en salsa in drie schaaltjes.', 'Snijd de rest van de komkommer en de wortel in staafjes en leg die naast de chips: dippen kan met allebei.', 'Schep chips in kleine bakjes per persoon, niet één grote schaal.'],
+    'Een eigen bakje van 25 g chips (een flinke handvol) is genoeg. Dip om en om met een chipje en een staafje.'),
+  r('borrel-ovenchips', 'borrel', 'Zelfgemaakte aardappelchips uit de oven of airfryer', 'Patatas chips caseras al horno', 35, 15010284, [7, 7, -1, -1],
+    [['Aardappelen', '600 g', B], ['Gerookt paprikapoeder (pimentón)', '1 tl', BA, 1], ['Grof zeezout', 'snufje', BA, 1], ['Olijfolie', '1 el', BA, 1]],
+    ['Snijd de aardappelen in flinterdunne plakjes, het liefst met een mandoline of de snijkant van de rasp.', 'Spoel ze af, dep ze heel goed droog en meng met de olie.', 'Leg ze naast elkaar op bakpapier en bak 20 tot 25 minuten op 190 °C (airfryer: 12 tot 15 minuten op 180 °C), halverwege keren.', 'Pimentón en zout erover zodra ze uit de oven komen.'],
+    'Echte chips voor een derde van de calorieën: 1 el olie voor de hele schaal in plaats van frituurvet.'),
+  r('borrel-groentechips', 'borrel', 'Chips van zoete aardappel, wortel en courgette', 'Chips de boniato y verduras', 35, 9069287, [7, 3, -1, -1],
+    [['Zoete aardappel (boniato)', '1 grote', B], ['Wortel', '2 stuks', G], ['Courgette', '1 stuk', G], ['Olijfolie', '1 el', BA, 1], ['Grof zeezout', 'snufje', BA, 1]],
+    ['Snijd alles in flinterdunne plakjes en dep de courgette goed droog.', 'Meng met de olie en leg ze naast elkaar op bakpapier.', 'Bak 20 tot 30 minuten op 170 °C tot ze krokant zijn. Haal kleine plakjes er eerder uit.', 'Zout erover en laat afkoelen: dan worden ze knapperig.'],
+    'Gekleurde chips zien er feestelijk uit. Boniato heb je bij elke Spaanse supermarkt.'),
+  r('borrel-nachos-light', 'borrel', 'Nachoschotel light met bonen en salsa', 'Nachos ligeros al horno', 20, 5211212, [14, 9, -1, -1],
+    [['Tortillachips (naturel)', '1 zak (125 g)', BA], ['Zwarte bonen (blik)', '1 blik', BA], ['Tomaten', '3 stuks', G], ['Rode ui', '1 stuk', G], ['Rode paprika', '1 stuk', G], ['Geraspte kaas', '75 g', Z], ['Magere kwark of skyr', '150 g', Z], ['Limoen', '1 stuk', G]],
+    ['Verwarm de oven voor op 200 °C.', 'Leg de chips in een ovenschaal. Strooi de uitgelekte bonen, fijngesneden paprika en de kaas erover.', 'Bak 6 tot 8 minuten tot de kaas smelt.', 'Schep er verse salsa van tomaat, ui en limoen op, met een paar klodders kwark als zure room.'],
+    'Bonen en groente maken de schaal groot. Kwark in plaats van zure room scheelt veel calorieën.'),
+  r('borrel-maiswafels', 'borrel', 'Maiswafeltjes als chips met hummus en komkommer', 'Tortitas de maíz con hummus', 5, 8023869, [9, 12, -1, -1],
+    [['Maiswafels (tortitas de maíz)', '1 pak', B], ['Hummus', '1 bakje', Z], ['Komkommer', '1 stuk', G], ['Snoeptomaatjes', '250 g', G], ['Gerookt paprikapoeder (pimentón)', '1 tl', BA, 1]],
+    ['Breek de wafels in vieren: dan zijn het grote, knapperige chips.', 'Zet de hummus in een schaaltje met een snufje pimentón erop.', 'Leg komkommerplakjes en tomaatjes ernaast om op te stapelen.'],
+    'Maiswafels kraken als chips maar zijn heel licht: 3 wafels zijn zo’n 100 kcal.'),
+  r('borrel-parmezaanchips', 'borrel', 'Kaaschips van Parmezaan uit de oven', 'Chips de queso parmesano', 15, 12557544, [16, 12, -1, -1],
+    [['Geraspte Parmezaan', '100 g', Z], ['Gedroogde oregano of tijm', '1 tl', BA, 1], ['Komkommer', '1 stuk', G], ['Rode paprika', '1 stuk', G]],
+    ['Verwarm de oven voor op 200 °C.', 'Leg kleine hoopjes Parmezaan (1 el) op bakpapier, met ruimte ertussen, en strooi wat oregano erover.', 'Bak 5 tot 6 minuten tot ze goudbruin zijn. Laat ze afkoelen op de plaat: dan worden ze krokant.', 'Serveer met komkommer- en paprikastaafjes.'],
+    'Geen koolhydraten en veel smaak: 3 kaaschips zijn genoeg om het chipsgevoel te hebben.'),
+  r('borrel-bravas-light', 'borrel', 'Patatas bravas light uit de airfryer', 'Patatas bravas ligeras', 30, 30036946, [7, 7, -1, -1],
+    [['Aardappelen', '600 g', B], ['Olijfolie', '1 el', BA, 1], ['Tomate frito', '½ pak (200 g)', BA], ['Gerookt paprikapoeder (pimentón)', '1 tl', BA, 1], ['Rode peper (guindilla)', '1 stuk', G], ['Magere kwark of skyr', '100 g', Z], ['Knoflook', '1 teentje', G]],
+    ['Snijd de aardappelen in blokjes, meng met olie en zout en bak ze 20 minuten in de airfryer (of 30 minuten in de oven op 220 °C).', 'Warm de tomate frito met pimentón en een beetje guindilla: de bravasaus.', 'Roer kwark met geperste knoflook en zout: een lichte alioli.', 'Schep beide sauzen in een streep over de aardappelblokjes, of zet ze ernaast.'],
+    'In de bar zitten bravas vol frituurvet en mayonaise. Deze versie heeft ongeveer de helft van de calorieën.')
 ];
 // Vega-variant per recept: de partner van Frans eet geen vlees en vis, wel eieren en zuivel.
 // [uitleg, extra ingrediënten]. Lege uitleg = het recept is al vegetarisch.
@@ -402,7 +431,9 @@ const VEGA = {
   'borrel-padron': ['', []],
   'borrel-wrapchips': ['', []],
   'borrel-meloen-ham': ['Leg voor je partner meloen met blokjes feta en wat munt.', [['Feta', '1 blok', Z]]],
-  'borrel-pan-tomate': ['', []]
+  'borrel-pan-tomate': ['', []],
+  'borrel-chips-dips': ['', []], 'borrel-ovenchips': ['', []], 'borrel-groentechips': ['', []], 'borrel-nachos-light': ['', []],
+  'borrel-maiswafels': ['', []], 'borrel-parmezaanchips': ['', []], 'borrel-bravas-light': ['', []]
 };
 
 // Zo serveer je het voor de kinderen: zij eten het liefst pasta of rijst los, zonder saus erdoor, en alles naast elkaar op het bord.
@@ -483,14 +514,21 @@ const KIDS = {
   'borrel-padron': 'Niet voor kinderen: er zit af en toe een pittige tussen.',
   'borrel-wrapchips': 'Wrapchips met een beetje geraspte kaas erop gesmolten: een kinderfavoriet.',
   'borrel-meloen-ham': 'Meloen en ham los naast elkaar, dan kiezen ze zelf.',
-  'borrel-pan-tomate': 'Een toastje met alleen een beetje olie en zout, of met kaas, voor wie geen tomaat wil.'
+  'borrel-pan-tomate': 'Een toastje met alleen een beetje olie en zout, of met kaas, voor wie geen tomaat wil.',
+  'borrel-chips-dips': 'Chips lusten ze altijd. Nieuw stapje: één keer dippen in de hummus of de tzatziki, of een wortelstaafje in hun bakje.',
+  'borrel-ovenchips': 'Laat ze helpen met plakjes op de plaat leggen. Hun deel zonder pimentón, alleen met zout.',
+  'borrel-groentechips': 'Oranje en groene chips: laat ze raden van welke groente elke chip is.',
+  'borrel-nachos-light': 'Maak een hoekje met alleen chips en kaas, zonder bonen en salsa.',
+  'borrel-maiswafels': 'Maiswafels kennen ze misschien al als tussendoortje. Een beetje pindakaas erop mag ook.',
+  'borrel-parmezaanchips': 'Kaas lusten ze meestal: knapperige kaaschips zijn vaak meteen een succes.',
+  'borrel-bravas-light': 'Aardappelblokjes zonder saus, met een beetje ketchup: dat zijn gewoon patatjes.'
 };
 // Oven en bakplaat: [minuten snijden, minuten in de oven]. Daarna heb je je handen vrij.
 const OVEN = {
   'pollo-al-horno': [15, 40], 'dorada-horno': [15, 35], 'halloumi-ovenschotel': [10, 35], 'ovenpasta': [20, 15], 'wraps-oven': [20, 15],
   'lasagne-vega': [25, 35], 'veggieburgers': [10, 30], 'pasta-feta-oven': [5, 25], 'huevos-rotos': [10, 25], 'gnocchi-bakplaat': [5, 25],
   'bakplaat-kip': [15, 40], 'bakplaat-worstjes': [10, 35], 'bakplaat-vis': [10, 30], 'bakplaat-bloemkool': [10, 35], 'ovenschotel-broccoli': [15, 40], 'gehaktballen-oven': [15, 35],
-  'kind-kippenvleugels': [10, 35], 'kind-pizzagezichtjes': [20, 10], 'kind-kaasrijst-oven': [15, 20], 'borrel-kikkererwten': [5, 25], 'borrel-wrapchips': [10, 8]
+  'kind-kippenvleugels': [10, 35], 'kind-pizzagezichtjes': [20, 10], 'kind-kaasrijst-oven': [15, 20], 'borrel-kikkererwten': [5, 25], 'borrel-wrapchips': [10, 8], 'borrel-ovenchips': [10, 25], 'borrel-groentechips': [10, 30], 'borrel-nachos-light': [10, 8], 'borrel-parmezaanchips': [5, 6], 'borrel-bravas-light': [10, 20]
 };
 // Borrelhapjes zijn geen avondeten: [kcal per portie, gram eiwit, wat is een portie]. Ze komen niet op het menu.
 const BORREL = {
@@ -498,14 +536,18 @@ const BORREL = {
   'borrel-caprese': [120, 12, '3 spiesjes'], 'borrel-komkommer-zalm': [80, 10, '5 hapjes'], 'borrel-champis': [60, 4, '¼ van de pan'],
   'borrel-gambas': [120, 20, 'zo’n 100 g gambas'], 'borrel-kikkererwten': [120, 5, 'een flinke handvol'], 'borrel-eitjes': [120, 11, '3 halve eitjes'],
   'borrel-padron': [50, 1, '¼ van het bakje'], 'borrel-wrapchips': [290, 9, 'chips van 1 wrap met salsa en guacamole'],
-  'borrel-meloen-ham': [130, 7, '2 partjes'], 'borrel-pan-tomate': [200, 5, '3 toastjes']
+  'borrel-meloen-ham': [130, 7, '2 partjes'], 'borrel-pan-tomate': [200, 5, '3 toastjes'],
+  'borrel-chips-dips': [190, 8, 'een bakje van 25 g chips met 2 el dip en staafjes'], 'borrel-ovenchips': [140, 3, '150 g aardappel'],
+  'borrel-groentechips': [110, 2, '¼ van de plaat'], 'borrel-nachos-light': [280, 13, '¼ van de schaal'],
+  'borrel-maiswafels': [170, 6, '3 wafels met 2 el hummus'], 'borrel-parmezaanchips': [100, 9, '3 kaaschips met staafjes'],
+  'borrel-bravas-light': [180, 6, '150 g aardappel met beide sauzen']
 };
 export const BORREL_TIPS = [
   'Begin met de rauwkostplank: groente vult en kost bijna niets.',
   'Schep één keer een bordje op en eet niet uit de schalen: dan weet je wat je op hebt.',
   'Kies 2 of 3 hapjes, niet alles tegelijk. Reken op 300 tot 400 kcal voor de hele borrel.',
   'Drinken: Cola Zero, bruiswater met citroen of tinto de verano met casera zero. Een glas wijn of een caña is zo’n 100 tot 150 kcal.',
-  'Chips en nootjes: één klein schaaltje voor iedereen samen, of neem de krokante kikkererwten.'
+  'Chips: geef iedereen een eigen klein bakje (25 g is een flinke handvol, zo’n 135 kcal) en zet de zak terug in de kast. Chips al horno of zelfgemaakte ovenchips scheelt een derde.'
 ];
 RECIPES.forEach(x => { const v = VEGA[x.id] || ['', []]; x.vega = v[0]; x.vingr = v[1]; x.kids = KIDS[x.id] || ''; x.oven = OVEN[x.id] || null; x.borrel = BORREL[x.id] || null; });
 // Spaanse namen van de ingrediënten, met lidwoord (handig in de supermarkt en om Spaans te oefenen). Sleutel = de Nederlandse naam precies zoals in het recept.
@@ -691,7 +733,13 @@ export const ES = {
   "Limoen": "la lima",
   "Meloen (piel de sapo of galia)": "el melón (piel de sapo o galia)",
   "Rijpe tomaten": "los tomates maduros",
-  "Rucola": "la rúcula"
+  "Rucola": "la rúcula",
+  "Chips (liefst al horno of ovengebakken)": "las patatas fritas (mejor al horno)",
+  "Salsa uit een pot (tomaat)": "la salsa de tomate para nachos",
+  "Zoete aardappel (boniato)": "el boniato",
+  "Tortillachips (naturel)": "los nachos naturales",
+  "Maiswafels (tortitas de maíz)": "las tortitas de maíz",
+  "Gedroogde oregano of tijm": "el orégano o el tomillo seco"
 };
 export const byId = id => RECIPES.find(x => x.id === id);
 // Ingrediënt als regel voor de boodschappenlijst (met de Spaanse naam erachter)
