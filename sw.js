@@ -16,7 +16,8 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL(e.notification.data && e.notification.data.url || './', self.registration.scope).href;
+  // Paden als '/#taken' gelden binnen de app (familie.vandokkumburg.com/gezin/), niet vanaf de root van het domein
+  const url = new URL(String(e.notification.data && e.notification.data.url || './').replace(/^\//, ''), self.registration.scope).href;
   e.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of list) { if ('focus' in c) { await c.focus(); if ('navigate' in c) await c.navigate(url).catch(() => {}); return; } }
