@@ -1,0 +1,23 @@
+# Seintje aan familie.vandokkumburg.com dat deze app is bijgewerkt, zodat de site meteen
+# opnieuw wordt samengesteld (anders pas bij de volgende ronde van elke 10 minuten).
+# Nodig: secret FAMILIE_TOKEN (fine-grained token, alleen repo familie.vandokkumburg.com,
+# Contents: read and write). Zonder secret doet deze workflow gewoon niets.
+name: Familie bijwerken
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  seintje:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.FAMILIE_TOKEN }}
+    steps:
+      - name: Stuur seintje
+        if: env.TOKEN != ''
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/itandleisure/familie.vandokkumburg.com/dispatches \
+            -d '{"event_type":"app-bijgewerkt","client_payload":{"repo":"${{ github.repository }}"}}'
