@@ -3,7 +3,7 @@
 Lees dit eerst in elke chat die aan deze app werkt. Er werken meerdere chats aan dezelfde repo.
 
 ## Wat het is
-Een eigen gezinsapp voor Frans en zijn partner. Hij draait op **https://gezin.vandokkumburg.com** (sinds 1 december 2026; het oude adres is niet meer in gebruik). Inloggen gaat via https://familie.vandokkumburg.com (`sessie.js` daar, één inlog voor gezin, games en leren; toegang per app in schema `toegang`, RLS met `public.mag_app('gezin')`), staat op GitHub Pages (branch `main`, root) en gebruikt Supabase voor de database en het inloggen.
+Een eigen gezinsapp voor Frans en zijn partner. Hij draait op **https://familie.vandokkumburg.com/gezin/** (sinds 1 december 2026). De familie-repo voegt gezin, games en leren met een GitHub Action (`.github/workflows/pages.yml` daar, elke 10 minuten en bij elke push in familie) samen onder één adres, zodat de iPhone alles als één app ziet. Een push hier staat dus binnen ca. 10 minuten live. gezin.vandokkumburg.com stuurt door via het scriptje bovenaan `index.html`. Gebruik daarom **alleen relatieve paden** (geen `/` vooraan); pushmeldingen met een url als `/#taken` rekent `sw.js` om naar de map van de app. Inloggen gaat via https://familie.vandokkumburg.com (`sessie.js` daar, één inlog voor gezin, games en leren; toegang per app in schema `toegang`, RLS met `public.mag_app('gezin')`), staat op GitHub Pages en gebruikt Supabase voor de database en het inloggen.
 De gebruikers zitten in Cómpeta (Málaga, Spanje). De app is Nederlandstalig en wordt vooral op de iPhone gebruikt, op het beginscherm.
 
 ## Onderdelen (tabbladen)
