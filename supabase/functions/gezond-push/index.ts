@@ -47,7 +47,7 @@ async function keys() {
     await db.from('push_keys').upsert({ id: 1, public_key: k.publicKey, private_key: k.privateKey }, { onConflict: 'id', ignoreDuplicates: true });
     ({ data } = await db.from('push_keys').select('public_key, private_key').eq('id', 1).single());
   }
-  webpush.setVapidDetails('https://gezin.fransvandokkumburg.com', data!.public_key, data!.private_key);
+  webpush.setVapidDetails('https://gezin.vandokkumburg.com', data!.public_key, data!.private_key);
   return data!;
 }
 
@@ -291,7 +291,7 @@ async function runDagvraag(subs: Sub[], day: string, hour: number) {
   if (error || !prefs?.length) return {};
   const due = prefs.filter(p => hour >= p.at_hour && hour < p.at_hour + 2);
   if (!due.length) return {};
-  const r = await fetch('https://gezin.fransvandokkumburg.com/dagvragen.json', { headers: { 'Cache-Control': 'no-cache' } });
+  const r = await fetch('https://gezin.vandokkumburg.com/dagvragen.json', { headers: { 'Cache-Control': 'no-cache' } });
   if (!r.ok) throw new Error('dagvragen.json ' + r.status);
   const qs = pickDagvragen((await r.json()).themas, day);
   const msg = { title: 'Drie vragen voor vandaag', body: qs.map((q, i) => `${i + 1}. ${q}`).join('\n'), url: '/#dagvragen' };

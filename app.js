@@ -1,5 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import * as gedeeld from 'https://familie.vandokkumburg.com/sessie.js';
 import { mountMenu, cleanPlan, freshPlan, menuShopping, cleanDishes } from './menu.js';
 import { mountSpaans } from './spaans.js';
 import { mountRecepten, byId as recipeById, recipeShopping, RECIPES } from './recepten.js';
@@ -53,7 +54,9 @@ if (SUPABASE_URL === 'VUL_IN' || SUPABASE_ANON_KEY === 'VUL_IN') {
   document.body.innerHTML = '<p style="padding:24px;font:16px system-ui">Vul eerst <code>config.js</code> in met de Project URL en de anon key van Supabase.</p>';
   throw new Error('config.js is nog niet ingevuld');
 }
-const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+// Inloggen gaat via familie.vandokkumburg.com: één inlog voor gezin, games en leren (cookie op .vandokkumburg.com).
+// Zonder inlog of zonder het vinkje Gezin stuurt eisToegang() je naar de beginpagina.
+const sb = gedeeld.sb;
 const MENU_ID = 'frans-v2';
 let tasksMissing = false;
 const HEALTH = ['weight_log', 'sport_log', 'health_settings'], healthMissing = {};
@@ -137,7 +140,7 @@ $('#newPassForm').addEventListener('submit', async e => {
   recovering = false; $('#newPassForm').hidden = true; $('#loginForm').hidden = false;
   const { data } = await sb.auth.getSession(); show(data.session);
 });
-$('#logout').addEventListener('click', () => sb.auth.signOut());
+$('#logout').addEventListener('click', () => gedeeld.uitloggen());
 
 function show(session) {
   if (recovering) return;
@@ -151,10 +154,10 @@ sb.auth.onAuthStateChange((event, session) => {
     $('#loginForm').hidden = true; $('#newPassForm').hidden = false; $('#loginMsg').textContent = 'Kies een nieuw wachtwoord.';
     return;
   }
-  if (event === 'SIGNED_OUT') { location.reload(); return; }
+  if (event === 'SIGNED_OUT') { location.href = gedeeld.PORTAAL; return; }
   show(session);
 });
-sb.auth.getSession().then(({ data }) => show(data.session));
+gedeeld.eisToegang('gezin').then(() => sb.auth.getSession()).then(({ data }) => show(data.session));
 
 // ---------- Navigatie ----------
 const VIEWS = { menu: 'Weekmenu', gezond: 'Gewicht en sport', boodschappen: 'Boodschappen', cadeaus: 'Cadeaus', notities: 'Notities', nummers: 'Belangrijke nummers', spaans: 'Spaans oefenen', recepten: 'Receptenboekje', taken: 'Terugkerende taken', kijken: 'Kijken', dagvragen: 'Dagvragen', weer: 'Weersvoorspelling', sporten: 'Sporten', bonnetjes: 'Bonnetjes en garantie', documenten: 'Documenten', lasten: 'Vaste lasten', financieel: 'Financieel', klussen: 'Klussen in huis', uitjes: 'Uitjes in de buurt', coouder: 'Co-ouderschap', meer: 'Meer', zoeken: 'Zoeken' };
