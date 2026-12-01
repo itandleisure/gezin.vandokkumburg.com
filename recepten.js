@@ -745,7 +745,43 @@ export const byId = id => RECIPES.find(x => x.id === id);
 // Ingrediënt als regel voor de boodschappenlijst (met de Spaanse naam erachter)
 export const shopRow = (g, x) => ({ name: g[0] + (ES[g[0]] ? ' (' + ES[g[0]] + ')' : ''), qty: g[1] + ' · ' + x.n, category: g[2] });
 // Boodschappen van een heel recept: alles behalve de basisspullen die je meestal al hebt, plus de vega-extra's
-export const recipeShopping = x => x.ingr.concat(x.vingr).filter(g => !g[3]).map(g => shopRow(g, x));
+// Aantal personen: de recepten zijn voor 4 (BASIS). De keuze geldt voor het hele boekje en wordt per toestel onthouden.
+export const BASIS = 4;
+export const getPersonen = () => { const n = +localStorage.getItem('rb-personen'); return n >= 1 && n <= 50 ? Math.round(n) : BASIS; };
+const setPersonen = n => localStorage.setItem('rb-personen', String(n));
+// Hoeveelheid omrekenen, bijv. '700 g' voor 4 -> '350 g' voor 2. Elk getal telt mee, ook '(400 g)' achter een pak.
+const FR = { '¼': .25, '½': .5, '¾': .75 };
+const MV = { stuk: 'stuks', teentje: 'teentjes', pak: 'pakken', blik: 'blikken', pot: 'potten', potje: 'potjes', bakje: 'bakjes', zakje: 'zakjes', zak: 'zakken', blok: 'blokken', bosje: 'bosjes', bol: 'bollen', krop: 'kroppen', stronk: 'stronken', plantje: 'plantjes', fles: 'flessen', tros: 'trossen', handje: 'handjes', sneetje: 'sneetjes', plakje: 'plakjes', plak: 'plakken', liter: 'liter' };
+const EV = Object.fromEntries(Object.entries(MV).filter(([a, b]) => a !== b).map(([a, b]) => [b, a]));
+const frac = v => { const w = Math.floor(v), r = v - w, f = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[r] || ''; return (w || !f ? String(w) : '') + f; };
+const kom = v => String(Math.round(v * 10) / 10).replace('.', ',');
+function nice(v, unit) {
+  if (unit === 'g' || unit === 'ml') {
+    if (v >= 1000) return [kom(v / 1000), unit === 'g' ? 'kg' : 'liter'];
+    const st = v >= 50 ? 10 : 5; return [String(Math.max(st, Math.round(v / st) * st)), unit];
+  }
+  if (unit === 'kg' || unit === 'liter') { if (v < 1) return nice(v * 1000, unit === 'kg' ? 'g' : 'ml'); return [kom(v), unit]; }
+  if (/^teentje/.test(unit)) return [String(Math.max(1, Math.round(v))), unit];
+  if (v < 3) return [frac(Math.max(.25, Math.round(v * 4) / 4)), unit];
+  return [String(Math.round(v)), unit];
+}
+export function scaleQty(q, n) {
+  if (n === BASIS) return q;
+  if (/^voor \d+$/.test(q)) return 'voor ' + n;
+  const f = n / BASIS;
+  return q.replace(/(\d+(?:,\d+)?)?([¼½¾])?(\s+)(?:(hele|kleine?|grote)\s+)?([a-zA-Zé]+)|(\d+(?:,\d+)?)?([¼½¾])$/g, (m, a, b, sp, adj, unit, a2, b2) => {
+    if (a == null && b == null && a2 == null && b2 == null) return m;
+    if (a2 != null || b2 != null) { const v = (a2 ? +a2.replace(',', '.') : 0) + (b2 ? FR[b2] : 0); return nice(v * f, '')[0]; }
+    const v = ((a ? +a.replace(',', '.') : 0) + (b ? FR[b] : 0)) * f;
+    let [num, u] = nice(v, unit);
+    const fr = num.match(/[¼½¾]/), val = (+num.replace(',', '.').replace(/[¼½¾]/, '') || 0) + (fr ? FR[fr[0]] : 0);
+    if (val > 1 && MV[u]) u = MV[u]; else if (val <= 1 && EV[u]) u = EV[u];
+    if (adj === 'klein' && val > 1) adj = 'kleine';
+    return num + sp + (adj ? adj + ' ' : '') + u;
+  });
+}
+const scaleRow = (g, n) => { const c = g.slice(); c[1] = scaleQty(g[1], n); return c; };
+export const recipeShopping = (x, n = getPersonen()) => x.ingr.concat(x.vingr).filter(g => !g[3]).map(g => shopRow(scaleRow(g, n), x));
 
 const DC = SLOTS.find(s => s.id === 'd').comps;
 export const recipeKcal = rc => rc.borrel ? { k: rc.borrel[0], p: rc.borrel[1] } : DC.reduce((a, c) => { const o = c.opts[rc.k['d.' + c.id]] || [0, 0, 0, 0]; a.k += o[2]; a.p += o[3]; return a; }, { k: 0, p: 0 });
@@ -784,7 +820,7 @@ const KIND_TIPS = [
 ];
 
 export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, addToShopping, toast }) {
-  let soort = soortVan(todayIdx()), open = null, pick = null;
+  let soort = soortVan(todayIdx()), open = null, pick = null, pers = getPersonen(), anders = pers > 4;
   const fil = {}; // groep -> filter-id
 
   function shown() {
@@ -833,7 +869,20 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
     <p class="mut rb-credit">Foto’s: <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>, gratis te gebruiken. De gerechten zelf hoeven er natuurlijk niet precies zo uit te zien.</p>`;
   }
 
-  const ingrRow = (g, i) => `<li><label class="check"><input type="checkbox" data-ingr="${i}"${g[3] ? '' : ' checked'}><span><b>${esc(g[0])}</b> ${esc(g[1])}${g[3] ? ' <small>(heb je meestal al)</small>' : ''}${ES[g[0]] ? `<i class="rb-esn">🇪🇸 ${esc(ES[g[0]])}</i>` : ''}</span></label></li>`;
+  const ingrRow = (g, i) => `<li><label class="check"><input type="checkbox" data-ingr="${i}"${g[3] ? '' : ' checked'}><span><b>${esc(g[0])}</b> ${esc(scaleQty(g[1], pers))}${g[3] ? ' <small>(heb je meestal al)</small>' : ''}${ES[g[0]] ? `<i class="rb-esn">🇪🇸 ${esc(ES[g[0]])}</i>` : ''}</span></label></li>`;
+  // Keuzebalk boven het recept: 1, 2, 3, 4 of zelf een aantal (Anders)
+  function persBar() {
+    return `<div class="rb-pers" role="group" aria-label="Voor hoeveel personen">
+      <b>Voor hoeveel personen?</b>
+      <div class="rb-pers-btns">${[1, 2, 3, 4].map(n => `<button class="rb-pbtn" type="button" data-pers="${n}" aria-pressed="${!anders && pers === n}">${n}</button>`).join('')}<button class="rb-pbtn rb-panders" type="button" data-anders aria-pressed="${anders}">${anders ? pers + ' pers.' : 'Anders'}</button></div>
+      ${anders ? `<div class="rb-pstep"><button class="rb-pbtn" type="button" data-pstep="-1" aria-label="Eén persoon minder">−</button><input type="number" inputmode="numeric" min="1" max="50" value="${pers}" data-pinput aria-label="Aantal personen"><button class="rb-pbtn" type="button" data-pstep="1" aria-label="Eén persoon meer">+</button><span>personen</span></div>` : ''}
+    </div>`;
+  }
+  function setPers(n, keepAnders) {
+    n = Math.min(50, Math.max(1, Math.round(+n) || BASIS));
+    pers = n; anders = keepAnders ? true : false; setPersonen(n); render();
+  }
+
   function detail(x) {
     const t = recipeKcal(x), plan = getPlan(), td = todayIdx();
     const ss = [].concat(x.soort).map(id => SOORTEN.find(q => q.id === id)), s = ss[0], fitDays = ss.flatMap(q => q.dagen);
@@ -844,7 +893,8 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
       <img class="rb-hero" src="${foto(x.foto, 900)}" alt="${esc(x.n)}">
       <h2>${esc(x.n)}</h2>
       <p class="rb-es">${esc(x.es)}</p>
-      <p class="rb-meta"><span>⏱ ${x.min} min</span>${x.oven ? `<span>🔪 ${x.oven[0]} min snijden · 🔥 ${x.oven[1]} min oven</span>` : ''}${ss.map(q => `<span>${esc(q.n)} · ${esc(q.sub)}</span>`).join('')}<span>Voor 4 personen</span></p>
+      <p class="rb-meta"><span>⏱ ${x.min} min</span>${x.oven ? `<span>🔪 ${x.oven[0]} min snijden · 🔥 ${x.oven[1]} min oven</span>` : ''}${ss.map(q => `<span>${esc(q.n)} · ${esc(q.sub)}</span>`).join('')}</p>
+      ${persBar()}
       <div class="rb-kcal"><b>${nf(t.k)} kcal</b> · ${nf(t.p)} g eiwit <small>${x.borrel ? 'per portie: ' + esc(x.borrel[2]) : 'jouw portie'}</small></div>
       <p class="rb-tip">💡 ${esc(x.tip)}</p>
       <p class="rb-kids">🧒 <b>Voor de kinderen:</b> ${esc(x.kids)}</p>
@@ -852,7 +902,8 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
       ${x.borrel ? '' : `<h3>Zet op het menu</h3>
       <div class="rb-days">${days.map((d, i) => { const on = plan[d][REC] === x.id, fit = fitDays.includes(d); return `<button class="chip${fit ? ' fit' : ''}" type="button" data-day="${d}" aria-pressed="${on}">${on ? '✓ ' : ''}${i ? DAYS[d].slice(0, 2) : 'Vandaag'}</button>`; }).join('')}</div>
       <p class="mut rb-small">Blauw omrand = past bij die dag. Het avondeten in het weekmenu wordt dan ingesteld op dit recept.</p>`}
-      <h3>Ingrediënten <small>voor 4</small></h3>
+      <h3>Ingrediënten <small>voor ${pers} ${pers === 1 ? 'persoon' : 'personen'}</small></h3>
+      ${pers === BASIS ? '' : `<p class="mut rb-small">Omgerekend van 4 naar ${pers}. De bereiding hieronder is geschreven voor 4, de stappen blijven hetzelfde.</p>`}
       <ul class="rb-ingr">${x.ingr.map((g, i) => ingrRow(g, i)).join('')}</ul>
       ${x.vingr.length ? `<h4 class="rb-vh">🌱 Erbij voor de vega-variant</h4><ul class="rb-ingr">${x.vingr.map((g, i) => ingrRow(g, 'v' + i)).join('')}</ul>` : ''}
       <button class="btn primary rb-shop" type="button" data-shop>Zet aangevinkte op de boodschappenlijst</button>
@@ -887,6 +938,11 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
     if (op) { open = op.dataset.open; render(); window.scrollTo(0, 0); return; }
     if (e.target.closest('[data-back]')) { open = null; render(); window.scrollTo(0, 0); return; }
     const x = open && byId(open); if (!x) return;
+    const pb = e.target.closest('[data-pers]');
+    if (pb) { setPers(pb.dataset.pers, false); return; }
+    if (e.target.closest('[data-anders]')) { if (anders) return; anders = true; render(); const inp = root.querySelector('[data-pinput]'); inp?.focus(); inp?.select(); return; }
+    const st = e.target.closest('[data-pstep]');
+    if (st) { setPers(pers + +st.dataset.pstep, true); return; }
     const dy = e.target.closest('[data-day]');
     if (dy) {
       const d = +dy.dataset.day;
@@ -898,7 +954,7 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
       const picked = [...root.querySelectorAll('[data-ingr]:checked')].map(i => i.dataset.ingr[0] === 'v' ? x.vingr[+i.dataset.ingr.slice(1)] : x.ingr[+i.dataset.ingr]);
       if (!picked.length) { toast('Vink eerst iets aan'); return; }
       sh.disabled = true;
-      const ok = await addToShopping(picked.map(g => shopRow(g, x)));
+      const ok = await addToShopping(picked.map(g => shopRow(scaleRow(g, pers), x)));
       sh.disabled = false;
       if (ok) { sh.textContent = '✓ ' + picked.length + ' op de lijst gezet'; sh.classList.add('done'); }
       return;
@@ -910,6 +966,10 @@ export function mountRecepten(root, { getPlan, setPlan, getDishes, setDishes, ad
       setDishes(list); render(); toast('Staat nu bij de vaste gerechten in het menu');
     }
   });
+
+  // Zelf een aantal intikken: rekent mee zodra je klaar bent (Gereed of ergens anders tikken)
+  root.addEventListener('change', e => { if (e.target.matches('[data-pinput]')) setPers(e.target.value, true); });
+  root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-pinput]')) { e.preventDefault(); e.target.blur(); } });
 
   return {
     render,

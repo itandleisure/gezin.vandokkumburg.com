@@ -374,6 +374,15 @@ dialog h2{margin:0 0 14px;font-size:22px}
 .rb-es{margin:2px 0 8px;color:var(--blue);font-style:italic}
 .rb-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;font-size:13px}
 .rb-meta span{padding:4px 10px;border-radius:12px;background:var(--card)}
+.rb-pers{margin:0 0 14px;padding:12px;border-radius:16px;background:var(--card);border-bottom:4px solid var(--terra)}
+.rb-pers>b{display:block;margin:0 0 8px;font-size:15px;color:var(--blue)}
+.rb-pers-btns{display:grid;grid-template-columns:repeat(4,1fr) 1.6fr;gap:8px}
+.rb-pbtn{min-height:48px;min-width:48px;border:2px solid var(--blue);border-radius:12px;background:var(--bg);color:var(--blue);font:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.rb-pbtn.rb-panders{font-size:16px}
+.rb-pbtn[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+.rb-pstep{display:flex;align-items:center;gap:8px;margin-top:10px}
+.rb-pstep input{width:80px;min-height:48px;border:2px solid var(--terra);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:20px;font-weight:800;text-align:center}
+.rb-pstep span{font-weight:600}
 .rb-kcal{font-size:15px}
 .rb-kcal b{font-size:20px;color:var(--ok)}
 .rb-kcal small{color:var(--mut)}
