@@ -11,7 +11,7 @@ export const PARENTS = { frans: 'Frans', samantha: 'Samantha' };
 export const START = '2026-12-04';          // eerste dag van het schema (vrijdagavond overdracht)
 const BLOCKS = [['2026-12-04', '2026-12-08', 'frans'], ['2026-12-09', '2026-12-12', 'samantha']]
 // Wissels die niet 's avonds zijn (Frans komt za 12 dec 's nachts terug, zondag 13 overdag terug naar hem)
-const OVERDAG = ['2026-12-13'];;
+const OVERDAG = ['2026-12-13'];
 const ANCHOR = '2026-12-13';                // vanaf hier 2 op, 2 af; ANCHOR en de dag erna = Frans
 const RITME = 'Volgens ritme';
 
@@ -22,16 +22,38 @@ const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); retu
 const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const today = () => iso(new Date());
 
+// Varianten om te vergelijken (alleen bekijken, niet opgeslagen). Allemaal gelijk t/m zo 13 dec; daarna het eigen ritme.
+// Index 0 is het ritme dat nu geldt. Wissels bij 2-2-5-5, 2-2-3 en week om week om 14:00 bij school.
+const wd = s => (parse(s).getDay() + 6) % 7;                    // ma = 0
+const wk = s => Math.floor(daysBetween('2026-12-14', s) / 7);    // week 0 = ma 14 dec
+const flip = p => (p === 'frans' ? 'samantha' : 'frans');
+export const VARIANTS = [
+  { name: '2 op, 2 af', tag: 'Geldt nu',
+    why: ['Om de 2 dagen gaan de kinderen naar de ander, ook in het weekend.', 'Je bent ze nooit langer dan 2 dagen kwijt.', 'De wisseldagen schuiven elke week op, en weekenden worden vaak gesplitst.'],
+    f: d => (Math.floor(daysBetween(ANCHOR, d) / 2) % 2 === 0 ? 'frans' : 'samantha') },
+  { name: '2-2-5-5', tag: 'Vaste dagen',
+    why: ['Maandag en dinsdag altijd bij Frans, woensdag en donderdag altijd bij Samantha.', 'Het weekend (vrijdag 14:00 tot maandag 14:00) is om de week van één van jullie; de ander heeft dan een heel weekend vrij.', 'Wisselen om 14:00 bij school: elke woensdag, en om de week op vrijdag en maandag.'],
+    f: d => { const w = wd(d); return w <= 1 ? 'frans' : w <= 3 ? 'samantha' : wk(d) % 2 === 0 ? 'samantha' : 'frans'; } },
+  { name: '2-2-3', tag: 'Kort zonder kinderen',
+    why: ['Week 1: ma-di Frans, wo-do Samantha, vr-zo Frans. Week 2 precies andersom.', 'Nooit langer dan 3 dagen zonder de kinderen, en om de week een heel weekend.', 'Wel elke week drie wissels (ma, wo, vr om 14:00) en geen vaste dagen.'],
+    f: d => { const w = wd(d), a = w <= 1 || w >= 4 ? 'frans' : 'samantha'; return wk(d) % 2 === 0 ? a : flip(a); } },
+  { name: 'Week om week', tag: 'Rustigst',
+    why: ['Een hele week bij Frans, dan een hele week bij Samantha.', 'Wisselen één keer per week: vrijdag om 14:00, uit school.', 'Weinig gesleep met spullen, maar je bent de kinderen 7 dagen kwijt.'],
+    f: d => (Math.floor(daysBetween('2026-12-18', d) / 7) % 2 === 0 ? 'samantha' : 'frans') }
+];
+let variant = 0; // welke variant er getoond wordt; alles behalve 0 is alleen een voorbeeld
+
 // Het vaste ritme zonder uitzonderingen; null vóór de start
-export function base(day) {
+export function base(day, v = variant) {
   if (day < START) return null;
   for (const [a, b, p] of BLOCKS) if (day >= a && day <= b) return p;
-  const n = daysBetween(ANCHOR, day);
-  return Math.floor(n / 2) % 2 === 0 ? 'frans' : 'samantha';
+  if (day <= ANCHOR) return 'frans';
+  return VARIANTS[v].f(day);
 }
-// Wie heeft de kinderen op `day`: eerst een uitzondering uit de tabel, anders het ritme
+// Wie heeft de kinderen op `day`: eerst een uitzondering uit de tabel, anders het ritme.
+// In een voorbeeldvariant tellen de uitzonderingen niet mee, zodat je het kale ritme ziet.
 export function who(day, rows) {
-  const r = rows.find(x => x.day === day);
+  const r = variant ? null : rows.find(x => x.day === day);
   return r && PARENTS[r.parent] ? r.parent : base(day);
 }
 
@@ -39,17 +61,23 @@ export function who(day, rows) {
 export function mountCoouder(ctx) {
   const { root, sb, esc, run, toast } = ctx;
   let month = null; // 'JJJJ-MM' die nu getoond wordt
-  root.innerHTML = `<div id="coNow"></div>
+  root.innerHTML = `<div class="chips co-vars" role="tablist" aria-label="Varianten">${VARIANTS.map((v, i) => `<button class="chip" role="tab" data-act="var" data-i="${i}">${esc(v.name)}</button>`).join('')}</div>
+    <div id="coVar"></div>
+    <div id="coNow"></div>
     <div class="co-nav"><button class="btn" data-act="prev" aria-label="Vorige maand">‹</button><h3 id="coMonth"></h3><button class="btn" data-act="next" aria-label="Volgende maand">›</button></div>
     <div class="co-legend"><span class="co-f">Frans</span><span class="co-s">Samantha</span><span class="co-x">● aangepast</span></div>
     <div class="co-grid" id="coGrid"></div>
     <p class="ls-hint">Een dag is bij wie de kinderen die avond en nacht zijn; wisselen doen jullie meestal 's avonds. Tik op een dag om hem om te zetten of er een notitie bij te zetten.</p>
     <div id="coList"></div>`;
-  const now = root.querySelector('#coNow'), grid = root.querySelector('#coGrid'), list = root.querySelector('#coList'), title = root.querySelector('#coMonth');
+  const vbox = root.querySelector('#coVar'), now = root.querySelector('#coNow'), grid = root.querySelector('#coGrid'), list = root.querySelector('#coList'), title = root.querySelector('#coMonth');
 
   function render() {
     const rows = ctx.isMissing() ? [] : ctx.getItems(), t0 = today();
     if (!month) month = (t0 < START ? START : t0).slice(0, 7);
+    root.querySelectorAll('[data-act="var"]').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.i === variant)));
+    const V = VARIANTS[variant];
+    vbox.innerHTML = `<div class="co-why${variant ? ' preview' : ''}"><b>${esc(V.name)}</b> <small>${variant ? 'Voorbeeld, nog niet ingesteld' : esc(V.tag)}</small>
+      <ul>${V.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`;
     // Bovenaan: vandaag en de volgende wissel
     const ref = t0 < START ? START : t0, cur = who(ref, rows);
     let next = null;
@@ -118,7 +146,8 @@ export function mountCoouder(ctx) {
       const m = iso(d).slice(0, 7); if (m < START.slice(0, 7)) return;
       month = m; render(); return;
     }
-    if (act === 'day') edit(el.dataset.d);
+    if (act === 'var') { variant = +el.dataset.i; render(); return; }
+    if (act === 'day') { if (variant) { toast('Dit is een voorbeeld. Kies "2 op, 2 af" om dagen aan te passen.'); return; } edit(el.dataset.d); }
   });
 
   return { render };
