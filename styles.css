@@ -194,7 +194,7 @@ dialog h2{margin:0 0 14px;font-size:22px}
 @media(max-width:420px){.meal{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* Spaans oefenen */
+/* Opmaak sp-… (komt van het oude tabblad Spaans; sp-row, sp-box en sp-card worden nog door Gezond en Dagvragen gebruikt) */
 .sp-card{padding:18px;border-bottom:5px solid var(--terra)}
 .sp-tags{display:flex;flex-wrap:wrap;gap:6px}
 .sp-tag{background:var(--bg);border-radius:20px;padding:3px 12px;font-size:14px;font-weight:600}
