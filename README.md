@@ -34,7 +34,7 @@ Techniek: een statische site op GitHub Pages, met Supabase voor de database en h
 3. Vul bij **Custom domain** `gezin.vandokkumburg.com` in. Het bestand `CNAME` staat al in de repo. Vink **Enforce HTTPS** aan zodra dat kan.
 4. Ga naar **Actions** en zet de workflow *Supabase actief houden* aan als GitHub daarom vraagt. Die stuurt op maandag en donderdag een klein seintje naar de database, zodat het gratis project niet gepauzeerd wordt.
 
-### 3. DNS (bij de beheerder van fransvandokkumburg.com)
+### 3. DNS (bij de beheerder van vandokkumburg.com)
 Voeg één record toe:
 
 | Type  | Naam  | Waarde                         |
