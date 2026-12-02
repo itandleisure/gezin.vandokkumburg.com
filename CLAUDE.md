@@ -65,6 +65,7 @@ Er is geen build-stap. Alles is gewone ES-modules plus `styles.css`. Supabase-js
 5. Waarden uit de database altijd escapen (`esc()`) voordat ze in HTML komen.
 6. Wijzig je opties in `menu.js`: **voeg nieuwe opties achteraan toe**. De opgeslagen plannen verwijzen namelijk naar de positie in de lijst. Gooi je de volgorde toch om, verhoog dan `MENU_ID` in `app.js`.
 7. Nieuw tabblad: voeg een `<section class="view">` toe in `index.html`, een entry in `VIEWS` en `render()` in `app.js`, en eventueel een eigen module zoals `taken.js`. Zet het als **tegel onder Meer** (`#view-meer`); de tabbalk blijft bij vier knoppen, tenzij Frans iets anders vraagt. Zit het onder Meer, dan licht Meer vanzelf op.
+8. **Versienummer**: onderaan Meer staat "Gezin · versie N" (`index.html`, `.versie`). Hoog N met 1 op bij elke push, zodat Frans ziet of hij de nieuwste versie heeft.
 
 ## Voorkeuren van Frans
 - **De partner van Frans is vegetariër**: geen vlees en geen vis, wel eieren en zuivel. Elk recept in het receptenboekje heeft daarom een vega-variant (`VEGA` in `recepten.js`) die makkelijk naast het gewone gerecht te maken is. Doe dat bij nieuwe recepten ook.
