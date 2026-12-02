@@ -721,3 +721,9 @@ $('#giftList').addEventListener('submit', async e => {
 // Niet in- en uitzoomen (iPhone negeert user-scalable=no in de viewport, dus ook het knijpgebaar tegenhouden)
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+// Knop "Zoek naar updates" (onderaan Meer) en automatisch herladen bij een nieuwere versie; gedeeld bestand van familie.
+import('../updates.js').then(m => m.updates({
+  huidig: Number(document.getElementById('versieNr').textContent.match(/\d+/)[0]),
+  bron: 'index.html', patroon: /id="versieNr">versie (\d+)/, knop: document.getElementById('updates'), sleutel: 'gezin',
+})).catch(() => {});
