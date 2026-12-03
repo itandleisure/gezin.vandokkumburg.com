@@ -200,7 +200,7 @@ export function mountGezond(root, api) {
     // Wandelen, hardlopen en fietsen: optioneel hoe lang (snelle knoppen)
     const minRows = Object.entries(MIN_KINDS).filter(([k]) => mine.includes(k)).map(([k, q]) => {
       const cur = minsOf(k);
-      return `<div class="gz-mins"><span>${q}</span><div class="sp-row">${[30, 45, 60, 90].map(m => `<button class="chip" data-mins="${m}" data-kind="${k}" aria-pressed="${cur === m}">${m} min</button>`).join('')}<button class="chip" data-mins="?" data-kind="${k}" aria-pressed="${cur != null && ![30, 45, 60, 90].includes(cur)}">${cur != null && ![30, 45, 60, 90].includes(cur) ? cur + ' min' : 'Anders'}</button></div></div>`;
+      return `<div class="gz-mins"><span>${q}</span><div class="sp-row">${[20, 30, 45, 60, 90].map(m => `<button class="chip" data-mins="${m}" data-kind="${k}" aria-pressed="${cur === m}">${m} min</button>`).join('')}<button class="chip" data-mins="?" data-kind="${k}" aria-pressed="${cur != null && ![20, 30, 45, 60, 90].includes(cur)}">${cur != null && ![20, 30, 45, 60, 90].includes(cur) ? cur + ' min' : 'Anders'}</button></div></div>`;
     }).join('');
     const isToday = day === today;
     const dagNaam = isToday ? 'Vandaag' : dt(day).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });

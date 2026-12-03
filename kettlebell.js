@@ -251,8 +251,8 @@ export function mountKettlebell(ctx) {
     const today = ctx.today(), sport = ctx.getSport(), mine = sport.filter(r => r.day === today).map(r => r.kind);
     const dow = (new Date(today + 'T12:00').getDay() + 6) % 7;
     const mins = k => { const r = sport.find(x => x.day === today && x.kind === k); return r && r.minutes ? Number(r.minutes) : null; };
-    const minRows = Object.entries(MIN_KINDS).filter(([k]) => mine.includes(k)).map(([k, q]) => { const cur = mins(k), other = cur != null && ![30, 45, 60, 90].includes(cur);
-      return `<div class="gz-mins"><span>${q}</span><div class="sp-row">${[30, 45, 60, 90].map(m => `<button class="chip" data-spmin="${m}" data-kind="${k}" aria-pressed="${cur === m}">${m} min</button>`).join('')}<button class="chip" data-spmin="?" data-kind="${k}" aria-pressed="${other}">${other ? cur + ' min' : 'Anders'}</button></div></div>`; }).join('');
+    const minRows = Object.entries(MIN_KINDS).filter(([k]) => mine.includes(k)).map(([k, q]) => { const cur = mins(k), other = cur != null && ![20, 30, 45, 60, 90].includes(cur);
+      return `<div class="gz-mins"><span>${q}</span><div class="sp-row">${[20, 30, 45, 60, 90].map(m => `<button class="chip" data-spmin="${m}" data-kind="${k}" aria-pressed="${cur === m}">${m} min</button>`).join('')}<button class="chip" data-spmin="?" data-kind="${k}" aria-pressed="${other}">${other ? cur + ' min' : 'Anders'}</button></div></div>`; }).join('');
     return `<div class="card kb-move">
       <h2 class="kb-title kb-movet">Vandaag bewogen</h2>
       <p class="mut kb-x">Tik aan wat je gedaan hebt. Dit is dezelfde lijst als op Gezond.</p>
