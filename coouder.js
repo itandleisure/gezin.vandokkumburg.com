@@ -65,13 +65,13 @@ export function mountCoouder(ctx) {
   let month = null; // 'JJJJ-MM' die nu getoond wordt
   // Keuzeknoppen alleen bij meer dan één variant (Frans koos 2-2-3; de andere zijn weggehaald omdat ze verwarrend waren)
   root.innerHTML = `${VARIANTS.length > 1 ? `<div class="chips co-vars" role="tablist" aria-label="Varianten">${VARIANTS.map((v, i) => `<button class="chip" role="tab" data-act="var" data-i="${i}">${esc(v.name)}</button>`).join('')}</div>` : ''}
-    <div id="coVar"></div>
     <div id="coNow"></div>
     <div class="co-nav"><button class="btn" data-act="prev" aria-label="Vorige maand">‹</button><h3 id="coMonth"></h3><button class="btn" data-act="next" aria-label="Volgende maand">›</button></div>
     <div class="co-legend"><span class="co-f">Frans</span><span class="co-s">Samantha</span><span class="co-x">● aangepast</span></div>
     <div class="co-grid" id="coGrid"></div>
     <p class="ls-hint">Een dag is bij wie de kinderen die nacht slapen. Op een wisseldag is het vakje schuin gedeeld: linksboven wie ze om 9:00 naar school brengt, rechtsonder wie ze om 14:00 ophaalt. Tik op een dag om hem om te zetten of er een notitie bij te zetten.</p>
-    <div id="coList"></div>`;
+    <div id="coList"></div>
+    <div id="coVar"></div>`;
   const vbox = root.querySelector('#coVar'), now = root.querySelector('#coNow'), grid = root.querySelector('#coGrid'), list = root.querySelector('#coList'), title = root.querySelector('#coMonth');
 
   function render() {
