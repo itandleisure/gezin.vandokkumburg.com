@@ -27,18 +27,9 @@ const wd = s => (parse(s).getDay() + 6) % 7;                    // ma = 0
 const wk = s => Math.floor(daysBetween('2026-12-14', s) / 7);    // week 0 = ma 14 dec
 const flip = p => (p === 'frans' ? 'samantha' : 'frans');
 export const VARIANTS = [
-  { name: '2-2-3', tag: 'Geldt nu',
-    why: ['Week 1: ma-di Frans, wo-do Samantha, vr-zo Frans. Week 2 precies andersom.', 'Nooit langer dan 3 dagen zonder de kinderen, en om de week een heel weekend.', 'Wel elke week drie wissels (ma, wo, vr om 14:00) en geen vaste dagen.'],
+  { name: '2-2-3', tag: 'Spelregels',
+    why: ['Week 1: ma-di Frans, wo-do Samantha, vr-zo Frans. Week 2 precies andersom.', 'Nooit langer dan 3 dagen zonder de kinderen, en om de week een heel weekend.', 'Wisselen altijd om 14:00: wie ze afgeeft brengt ze om 9:00 naar school, wie ze krijgt haalt ze om 14:00 op.'],
     f: d => { const w = wd(d), a = w <= 1 || w >= 4 ? 'frans' : 'samantha'; return wk(d) % 2 === 0 ? a : flip(a); } },
-  { name: '2 op, 2 af', tag: 'Om de 2 dagen',
-    why: ['Om de 2 dagen gaan de kinderen naar de ander, ook in het weekend.', 'Je bent ze nooit langer dan 2 dagen kwijt.', 'De wisseldagen schuiven elke week op, en weekenden worden vaak gesplitst.'],
-    f: d => (Math.floor(daysBetween(ANCHOR, d) / 2) % 2 === 0 ? 'frans' : 'samantha') },
-  { name: '2-2-5-5', tag: 'Vaste dagen',
-    why: ['Maandag en dinsdag altijd bij Frans, woensdag en donderdag altijd bij Samantha.', 'Het weekend (vrijdag 14:00 tot maandag 14:00) is om de week van één van jullie; de ander heeft dan een heel weekend vrij.', 'Wisselen om 14:00 bij school: elke woensdag, en om de week op vrijdag en maandag.'],
-    f: d => { const w = wd(d); return w <= 1 ? 'frans' : w <= 3 ? 'samantha' : wk(d) % 2 === 0 ? 'samantha' : 'frans'; } },
-  { name: 'Week om week', tag: 'Rustigst',
-    why: ['Een hele week bij Frans, dan een hele week bij Samantha.', 'Wisselen één keer per week: vrijdag om 14:00, uit school.', 'Weinig gesleep met spullen, maar je bent de kinderen 7 dagen kwijt.'],
-    f: d => (Math.floor(daysBetween('2026-12-18', d) / 7) % 2 === 0 ? 'samantha' : 'frans') }
 ];
 let variant = 0; // welke variant er getoond wordt; alles behalve 0 is alleen een voorbeeld
 
@@ -72,7 +63,8 @@ const CHOICES = [
 export function mountCoouder(ctx) {
   const { root, sb, esc, run, toast } = ctx;
   let month = null; // 'JJJJ-MM' die nu getoond wordt
-  root.innerHTML = `<div class="chips co-vars" role="tablist" aria-label="Varianten">${VARIANTS.map((v, i) => `<button class="chip" role="tab" data-act="var" data-i="${i}">${esc(v.name)}</button>`).join('')}</div>
+  // Keuzeknoppen alleen bij meer dan één variant (Frans koos 2-2-3; de andere zijn weggehaald omdat ze verwarrend waren)
+  root.innerHTML = `${VARIANTS.length > 1 ? `<div class="chips co-vars" role="tablist" aria-label="Varianten">${VARIANTS.map((v, i) => `<button class="chip" role="tab" data-act="var" data-i="${i}">${esc(v.name)}</button>`).join('')}</div>` : ''}
     <div id="coVar"></div>
     <div id="coNow"></div>
     <div class="co-nav"><button class="btn" data-act="prev" aria-label="Vorige maand">‹</button><h3 id="coMonth"></h3><button class="btn" data-act="next" aria-label="Volgende maand">›</button></div>
