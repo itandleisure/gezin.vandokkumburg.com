@@ -22,7 +22,7 @@
 <section id="login" class="login" hidden>
   <div class="login-card">
     <h1>Gezin</h1>
-    <p class="mut">Menu, gewicht en sport, boodschappen, cadeaus, notities, nummers, taken, klussen, uitjes, kijken, dagvragen, sporten, het weer, bonnetjes en documenten.</p>
+    <p class="mut">Notities, nummers, taken, cadeaus, klussen, uitjes, kijken, dagvragen, het weer, bonnetjes en documenten.</p>
     <form id="loginForm">
       <label>E-mail<input type="email" id="loginEmail" autocomplete="username" required></label>
       <label>Wachtwoord<input type="password" id="loginPass" autocomplete="current-password" required></label>
@@ -40,7 +40,7 @@
 <!-- App -->
 <div id="app" hidden>
   <header class="top">
-    <h1 id="viewTitle">Weekmenu</h1>
+    <h1 id="viewTitle">Gezin</h1>
     <div class="top-btns">
       <a class="icon-btn" id="familieBtn" href="https://familie.vandokkumburg.com/" aria-label="Naar de beginpagina van de familie" title="Familie: gezin, games en leren">
         <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>
@@ -53,48 +53,7 @@
       </button>
     </div>
   </header>
-  <div class="nudge" id="nudge" role="status" hidden>
-    <button class="nudge-go" id="nudgeGo"><span id="nudgeText"></span><b>Invullen</b></button>
-    <button class="icon-btn" id="nudgeClose" aria-label="Vandaag niet meer tonen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-
   <main>
-    <!-- Boodschappen -->
-    <section class="view" id="view-boodschappen" hidden>
-      <form class="card add" id="shopAdd">
-        <label class="sr" for="shopPick">Wat moet er gehaald worden?</label>
-        <select id="shopPick"></select>
-        <div class="custom" id="shopCustom" hidden>
-          <input id="shopName" placeholder="Wat is het?" autocomplete="off">
-          <select id="shopCat" aria-label="Categorie"></select>
-          <label class="check"><input type="checkbox" id="shopRemember" checked> Onthouden in de keuzelijst</label>
-        </div>
-        <input id="shopQty" placeholder="Aantal (optioneel)" autocomplete="off" aria-label="Aantal">
-        <button class="btn primary" type="submit">Toevoegen</button>
-      </form>
-      <div class="list" id="shopList"></div>
-      <div class="actions">
-        <button class="btn" id="shopShare">Lijst delen</button>
-        <button class="btn" id="shopNewWeek">Nieuwe week</button>
-        <button class="btn danger" id="shopClear">Lijst leegmaken</button>
-      </div>
-    </section>
-
-    <!-- Weekmenu -->
-    <section class="view" id="view-menu">
-      <div id="menuRoot"></div>
-    </section>
-
-    <!-- Receptenboekje (via Menu > Avondeten en via Meer) -->
-    <section class="view" id="view-recepten" hidden>
-      <div id="receptenRoot"></div>
-    </section>
-
-    <!-- Gewicht en sport -->
-    <section class="view" id="view-gezond" hidden>
-      <div id="gezondRoot"></div>
-    </section>
-
     <!-- Cadeaus -->
     <section class="view" id="view-cadeaus" hidden>
       <button class="btn primary wide" id="giftNew">Nieuwe cadeaulijst</button>
@@ -140,11 +99,6 @@
       <div id="weerRoot"></div>
     </section>
 
-    <!-- Kettlebell: schema van 15 minuten met plaatjes en timer -->
-    <section class="view" id="view-sporten" hidden>
-      <div id="kettlebellRoot"></div>
-    </section>
-
     <!-- Bonnetjes: foto van de bon met de einddatum van de garantie -->
     <section class="view" id="view-bonnetjes" hidden>
       <div id="bonnetjesRoot"></div>
@@ -182,11 +136,11 @@
     </section>
 
     <!-- Meer: de overige onderdelen. Nieuw tabblad dat niet in de balk hoeft? Zet hier een tegel bij. -->
-    <section class="view" id="view-meer" hidden>
+    <section class="view" id="view-meer">
       <nav class="tiles" aria-label="Meer onderdelen">
+      <a class="tile" href="../eten/" id="etenTile" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3.5"/><path d="M2 4v6M2 7h0M22 4v16"/></svg><span>Eten</span><small>Menu, gewicht en sport, boodschappen en recepten</small></a>
       <a class="tile" href="#cadeaus" data-v="cadeaus"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M12 9v12M3 13h18M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 1 6-1.5S14 5 12 9"/></svg><span>Cadeaus</span><small>Lijstjes per verjaardag of feest</small></a>
       <a class="tile" href="#notities" data-v="notities"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg><span>Notities</span><small>To-do’s, recepten en afspraken</small></a>
-      <a class="tile" href="#recepten" data-v="recepten"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/></svg><span>Recepten</span><small>Avondeten met foto, per soort avond</small></a>
       <a class="tile" href="#nummers" data-v="nummers"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/></svg><span>Nummers</span><small>Bellen met één tik</small></a>
       <a class="tile" href="#taken" data-v="taken"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg><span>Taken <b class="badge" id="taskBadgeTile" hidden></b></span><small>Terugkerende klusjes, zoals het airco-filter</small></a>
       <a class="tile" href="#klussen" data-v="klussen"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M14.5 13.5l-4 4M13 12a2 2 0 1 0 3 3"/></svg><span>Klussen</span><small>Wat ooit nog moet, met geschatte kosten</small></a>
@@ -195,20 +149,20 @@
       <a class="tile" href="#kijken" data-v="kijken"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4M10 9l4 2-4 2z"/></svg><span>Kijken</span><small>Series, films en Formule 1, met een seintje vooraf</small></a>
       <a class="tile" href="#dagvragen" data-v="dagvragen"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M10.2 10.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4M12 15.6v.1"/></svg><span>Dagvragen</span><small>Elke dag 6 vragen: voor jezelf en voor een ander</small></a>
       <a class="tile" href="#weer" data-v="weer" id="weerTile"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M9 20h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1A4 4 0 0 0 9 20z"/></svg><span>Weer</span><small>Cómpeta uit meerdere bronnen naast elkaar</small></a>
-      <a class="tile" href="#sporten" data-v="sporten"><svg viewBox="0 0 24 24"><path d="M8.5 9.5a3.5 3.5 0 1 1 7 0"/><path d="M8 9.5h8l1.6 3A6 6 0 1 1 6.4 12.5z"/></svg><span>Sporten</span><small>Padel, wandelen, fietsen, lopen en het kettlebell-schema</small></a>
       <a class="tile" href="#bonnetjes" data-v="bonnetjes"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Bonnetjes</span><small>Foto van de bon en tot wanneer de garantie loopt</small></a>
       <a class="tile" href="#documenten" data-v="documenten"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17h8"/></svg><span>Documenten</span><small>Paspoort, NIE, rijbewijs en polissen als foto of pdf</small></a>
       <a class="tile" href="#financieel" data-v="financieel"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10"/><path d="M2.5 9L12 3l9.5 6z"/></svg><span>Financieel</span><small>Vermogen, hypotheek, pensioen en vaste lasten</small></a>
       </nav>
-      <p class="versie">Gezin · <span id="versieNr">versie 97</span> · <button type="button" id="updates" class="linkbtn">Zoek naar updates</button></p>
+      <div class="card gz-push" id="pushCard"><h3 class="gz-h3">Meldingen op deze telefoon</h3><p class="mut" id="pushTxt">Even kijken…</p><div class="sp-row" id="pushBtns"></div></div>
+      <p class="versie">Gezin · <span id="versieNr">versie 98</span> · <button type="button" id="updates" class="linkbtn">Zoek naar updates</button></p>
     </section>
   </main>
 
   <nav class="tabs" aria-label="Onderdelen">
-    <a href="#menu" data-v="menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3.5"/><path d="M2 4v6M2 7h0M22 4v16"/></svg><span>Menu</span></a>
-    <a href="#gezond" data-v="gezond"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg><span>Gezond</span></a>
-    <a href="#boodschappen" data-v="boodschappen"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>Lijst</span></a>
-    <a href="#meer" data-v="meer"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Meer</span><b class="badge" id="taskBadge" hidden></b></a>
+    <a href="#meer" data-v="meer"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Overzicht</span></a>
+    <a href="#notities" data-v="notities"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg><span>Notities</span></a>
+    <a href="#taken" data-v="taken"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg><span>Taken</span><b class="badge" id="taskBadge" hidden></b></a>
+    <a href="#nummers" data-v="nummers"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/></svg><span>Nummers</span></a>
   </nav>
 </div>
 
