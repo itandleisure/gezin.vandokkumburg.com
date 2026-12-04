@@ -55,6 +55,18 @@ export function who(day, rows) {
   const r = variant ? null : rows.find(x => x.day === day);
   return r && PARENTS[r.parent] ? r.parent : base(day);
 }
+// Wie had ze 's ochtends (brengt om 9:00): zelf gekozen (`morning`), anders wie ze de nacht ervoor had
+export function morning(day, rows) {
+  const r = variant ? null : rows.find(x => x.day === day);
+  return r && PARENTS[r.morning] ? r.morning : who(addDays(day, -1), rows);
+}
+// Keuzes per dag: [tekst, ochtend, middag en nacht]
+const CHOICES = [
+  ['Hele dag Frans (blauw)', 'frans', 'frans'],
+  ['Hele dag Samantha (rood)', 'samantha', 'samantha'],
+  ['Ochtend Frans, vanaf 14:00 Samantha', 'frans', 'samantha'],
+  ['Ochtend Samantha, vanaf 14:00 Frans', 'samantha', 'frans']
+];
 
 // ctx: { root, sb, esc, run, toast, openDialog, load, getItems, isMissing }
 export function mountCoouder(ctx) {
@@ -94,9 +106,9 @@ export function mountCoouder(ctx) {
     html += '<span></span>'.repeat(lead);
     for (let i = 0; i < len; i++) {
       const d = addDays(first, i), p = who(d, rows), r = rows.find(x => x.day === d);
-      const changed = r && PARENTS[r.parent] && r.parent !== base(d);
+      const changed = r && ((PARENTS[r.parent] && r.parent !== base(d)) || PARENTS[r.morning]);
       // Wisseldag: linksboven wie ze 's ochtends had (brengt om 9:00), rechtsonder wie ze om 14:00 ophaalt
-      const before = who(addDays(d, -1), rows), sw = !!before && before !== p;
+      const before = morning(d, rows), sw = !!before && before !== p;
       const split = sw ? ` sw sw-${before ? before[0] : 'x'}${p[0]}` : '';
       const lbl = sw ? (before ? `${PARENTS[before]} brengt om 9:00, ${PARENTS[p]} haalt om 14:00` : `${PARENTS[p]} haalt om 14:00`) : PARENTS[p];
       html += p ? `<button class="co-day ${p === 'frans' ? 'co-f' : 'co-s'}${split}${d === t0 ? ' today' : ''}" data-act="day" data-d="${d}" aria-label="${esc(parse(d).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))}: ${esc(lbl)}${r?.note ? ', ' + esc(r.note) : ''}">
@@ -120,21 +132,22 @@ export function mountCoouder(ctx) {
 
   function edit(day) {
     if (ctx.isMissing()) { toast('De database is nog niet klaar voor aanpassingen'); return; }
-    const rows = ctx.getItems(), r = rows.find(x => x.day === day), b = base(day);
-    const opts = [`${RITME} (${PARENTS[b]})`, 'Frans', 'Samantha'];
+    const rows = ctx.getItems(), r = rows.find(x => x.day === day);
+    const opts = [RITME, ...CHOICES.map(c => c[0])];
+    const cur = r && (PARENTS[r.parent] || PARENTS[r.morning]) ? CHOICES.find(c => c[1] === morning(day, rows) && c[2] === who(day, rows)) : null;
     ctx.openDialog({
       title: parse(day).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }),
       fields: [
-        { name: 'parent', label: 'Bij wie zijn de kinderen?', type: 'select', options: opts, value: r && PARENTS[r.parent] ? PARENTS[r.parent] : opts[0] },
+        { name: 'parent', label: 'Bij wie zijn de kinderen? (wissel altijd om 14:00)', type: 'select', options: opts, value: cur ? cur[0] : RITME },
         { name: 'note', label: 'Notitie (optioneel, bijv. kerstavond of ruil)', value: r?.note || '' }
       ],
       onSave: async v => {
-        const parent = v.parent === 'Frans' ? 'frans' : v.parent === 'Samantha' ? 'samantha' : null;
+        const c = CHOICES.find(x => x[0] === v.parent), parent = c ? c[2] : null, morningP = c ? c[1] : null;
         const note = (v.note || '').slice(0, 120);
         // Volgens ritme en geen notitie: de uitzondering weghalen
         const ok = !parent && !note
           ? (r ? await run(sb.from('coouder_dagen').delete().eq('day', day), 'Terug naar het ritme') : true)
-          : await run(sb.from('coouder_dagen').upsert({ day, parent, note, updated_at: new Date().toISOString() }), 'Opgeslagen');
+          : await run(sb.from('coouder_dagen').upsert({ day, parent, morning: morningP, note, updated_at: new Date().toISOString() }), 'Opgeslagen');
         if (ok) { await ctx.load('coouder_dagen'); render(); }
         return ok;
       }

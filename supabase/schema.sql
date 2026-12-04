@@ -617,3 +617,5 @@ do $$ begin
   alter publication supabase_realtime add table public.coouder_dagen;
 exception when duplicate_object then null;
 end $$;
+-- Co-ouderschap: wie heeft de kinderen 's ochtends (brengt om 9:00). Leeg = wie ze de nacht ervoor had.
+alter table public.coouder_dagen add column if not exists morning text check (morning in ('frans', 'samantha'));
