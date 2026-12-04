@@ -1,5 +1,5 @@
 // Zoeken door de hele app: één zoekveld dat tegelijk kijkt in notities, nummers, bonnetjes, klussen,
-// vaste lasten, recepten, cadeaus en de boodschappenlijst. Alles staat al in het geheugen (S in app.js),
+// vaste lasten en cadeaus. (Recepten en de boodschappenlijst staan sinds versie 98 in Eten.) Alles staat al in het geheugen (S in app.js),
 // dus zoeken gaat meteen en zonder extra aanvragen. Een tik op een resultaat opent het item zelf.
 
 // Kleine letters en zonder accenten, zodat "compete" ook "Cómpeta" vindt en "nino" ook "niño"
@@ -21,10 +21,6 @@ export const SOURCES = [
     text: x => [x.title, x.body].join(' '), title: x => x.title || 'Zonder titel', sub: x => (x.done ? 'Archief · ' : '') + (x.body || '') },
   { key: 'nummers', n: 'Nummers', view: 'nummers', get: d => d.contacts,
     text: x => [x.name, x.phone, x.note, x.category].join(' '), title: x => x.name, sub: x => [x.phone, x.note].filter(Boolean).join(' · ') },
-  { key: 'boodschappen', n: 'Boodschappenlijst', view: 'boodschappen', get: d => d.shopping_items,
-    text: x => [x.name, x.qty, x.category].join(' '), title: x => x.name, sub: x => [x.checked ? 'In de kar' : 'Op de lijst', x.qty].filter(Boolean).join(' · ') },
-  { key: 'recepten', n: 'Recepten', view: 'recepten', get: d => d.recipes,
-    text: x => [x.n, x.es, ...(x.ingr || []).map(g => g[0]), ...(x.vingr || []).map(g => g[0])].join(' '), title: x => x.n, sub: x => [x.es, x.min ? x.min + ' min' : ''].filter(Boolean).join(' · ') },
   { key: 'cadeaus', n: 'Cadeaus', view: 'cadeaus', get: d => [
       ...d.gift_lists.map(l => ({ ...l, _list: true })),
       ...d.gift_items.map(i => ({ ...i, _listTitle: (d.gift_lists.find(l => l.id === i.list_id) || {}).title || '' }))],
