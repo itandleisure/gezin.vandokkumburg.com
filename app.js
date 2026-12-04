@@ -183,8 +183,6 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending) { pe
 // ---------- Start ----------
 let taken, kijken, dagvragen, weer, bonnetjes, documenten, lasten, financieel, klussen, uitjes, coouder, zoeken;
 async function start() {
-  // Tegel Eten alleen tonen als je het vinkje Eten hebt
-  gedeeld.mijnToegang().then(ik => { const t = $('#etenTile'); if (t && ik && ik.apps.includes('eten')) t.hidden = false; }).catch(() => {});
   taken = mountTaken({ root: $('#takenRoot'), getTasks: () => S.tasks, isMissing: () => tasksMissing, esc, sb, load, run, toast, openDialog, onChange: taskBadge,
     getMembers: () => S.family_members, me: () => userId });
   kijken = mountKijken({ root: $('#kijkenRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.watch_items.filter(r => r.owner === userId), getPrefs: () => S.watch_prefs.find(r => r.owner === userId), isMissing: () => watchMissing, userId: () => userId });
