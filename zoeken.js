@@ -28,8 +28,6 @@ export const SOURCES = [
     title: x => x._list ? x.title : x.name, sub: x => x._list ? 'Cadeaulijst' : 'Idee voor ' + x._listTitle + (x.bought ? ' · gekocht' : '') },
   { key: 'klussen', n: 'Klussen', view: 'klussen', get: d => d.house_jobs,
     text: x => [x.title, x.place, x.note].join(' '), title: x => x.title, sub: x => [x.done ? 'Klaar' : '', x.place, x.note].filter(Boolean).join(' · ') },
-  { key: 'uitjes', n: 'Uitjes', view: 'uitjes', get: d => d.outings || [],
-    text: x => [x.title, x.kind, x.place, x.description, x.review].join(' '), title: x => x.title, sub: x => [x.kind, x.place].filter(Boolean).join(' · ') },
   { key: 'bonnetjes', n: 'Bonnetjes', view: 'bonnetjes', get: d => d.receipts,
     text: x => [x.product, x.store, x.note].join(' '), title: x => x.product, sub: x => [x.store, x.note].filter(Boolean).join(' · ') },
   { key: 'documenten', n: 'Documenten', view: 'documenten', get: d => d.documents || [],

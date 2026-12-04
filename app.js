@@ -150,7 +150,8 @@ let lastView = '';
 // Menu, Gezond, Sporten, de boodschappenlijst en recepten staan sinds versie 98 in Eten (familie.vandokkumburg.com/eten/).
 // Oude links en pushmeldingen (url '/#gezond') gaan daarheen door.
 const NAAR_ETEN = { menu: 'menu', gezond: 'gezond', boodschappen: 'boodschappen', recepten: 'recepten', sporten: 'sporten', kettlebell: 'sporten' };
-function naarEten() { const h = location.hash.slice(1); if (h in NAAR_ETEN) { location.replace('../eten/#' + NAAR_ETEN[h]); return true; } return false; }
+// Uitjes is sinds versie 101 de eigen tegel Uitjeskaart op de familiepagina (map uitjeskaart/ in de familie-repo)
+function naarEten() { const h = location.hash.slice(1); if (h in NAAR_ETEN) { location.replace('../eten/#' + NAAR_ETEN[h]); return true; } if (h === 'uitjes') { location.replace('../uitjeskaart/'); return true; } return false; }
 naarEten();
 window.addEventListener('hashchange', naarEten);
 const current = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'meer');
