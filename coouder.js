@@ -1,7 +1,7 @@
 // Tabblad Co-ouderschap (#coouder): bij wie zijn de kinderen op welke dag, Frans of Samantha.
 // Basis is een vast ritme (base()): start vrijdag 4 december 2026 om 14:00, eerst twee blokken
 // (4–8 dec Frans, 9–12 dec Samantha: Frans vertrekt do 10 dec vroeg, dus de wissel is woensdag 9 dec;
-// hij komt za 12 dec 's nachts terug, dus zondag 13 dec terug naar hem; vanaf dan het gewone ritme), daarna vanaf 13 december 2 dagen op, 2 dagen af, beginnend bij Frans.
+// hij komt za 12 dec 's nachts terug, dus zondag 13 dec terug naar hem), daarna vanaf ma 14 december 2-2-3 (VARIANTS[0]).
 // Spelregel: wisselen altijd om 14:00. Wie ze afgeeft brengt ze om 9:00 naar school, wie ze krijgt haalt ze om 14:00 op.
 // Een dag = bij wie de kinderen die nacht zijn. Een wisseldag is schuin gedeeld: linksboven wie ze 's ochtends had, rechtsonder wie ze ophaalt.
 // Uitzonderingen (ruilen, kerst, oud en nieuw) staan per dag in de tabel `coouder_dagen`; die gaan voor het ritme.
@@ -22,20 +22,20 @@ const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const today = () => iso(new Date());
 
 // Varianten om te vergelijken (alleen bekijken, niet opgeslagen). Allemaal gelijk t/m zo 13 dec; daarna het eigen ritme.
-// Index 0 is het ritme dat nu geldt. Wissels bij 2-2-5-5, 2-2-3 en week om week om 14:00 bij school.
+// Index 0 is het ritme dat nu geldt (2-2-3, gekozen door Frans op 4 dec 2026). Wissels bij 2-2-5-5, 2-2-3 en week om week om 14:00 bij school.
 const wd = s => (parse(s).getDay() + 6) % 7;                    // ma = 0
 const wk = s => Math.floor(daysBetween('2026-12-14', s) / 7);    // week 0 = ma 14 dec
 const flip = p => (p === 'frans' ? 'samantha' : 'frans');
 export const VARIANTS = [
-  { name: '2 op, 2 af', tag: 'Geldt nu',
+  { name: '2-2-3', tag: 'Geldt nu',
+    why: ['Week 1: ma-di Frans, wo-do Samantha, vr-zo Frans. Week 2 precies andersom.', 'Nooit langer dan 3 dagen zonder de kinderen, en om de week een heel weekend.', 'Wel elke week drie wissels (ma, wo, vr om 14:00) en geen vaste dagen.'],
+    f: d => { const w = wd(d), a = w <= 1 || w >= 4 ? 'frans' : 'samantha'; return wk(d) % 2 === 0 ? a : flip(a); } },
+  { name: '2 op, 2 af', tag: 'Om de 2 dagen',
     why: ['Om de 2 dagen gaan de kinderen naar de ander, ook in het weekend.', 'Je bent ze nooit langer dan 2 dagen kwijt.', 'De wisseldagen schuiven elke week op, en weekenden worden vaak gesplitst.'],
     f: d => (Math.floor(daysBetween(ANCHOR, d) / 2) % 2 === 0 ? 'frans' : 'samantha') },
   { name: '2-2-5-5', tag: 'Vaste dagen',
     why: ['Maandag en dinsdag altijd bij Frans, woensdag en donderdag altijd bij Samantha.', 'Het weekend (vrijdag 14:00 tot maandag 14:00) is om de week van één van jullie; de ander heeft dan een heel weekend vrij.', 'Wisselen om 14:00 bij school: elke woensdag, en om de week op vrijdag en maandag.'],
     f: d => { const w = wd(d); return w <= 1 ? 'frans' : w <= 3 ? 'samantha' : wk(d) % 2 === 0 ? 'samantha' : 'frans'; } },
-  { name: '2-2-3', tag: 'Kort zonder kinderen',
-    why: ['Week 1: ma-di Frans, wo-do Samantha, vr-zo Frans. Week 2 precies andersom.', 'Nooit langer dan 3 dagen zonder de kinderen, en om de week een heel weekend.', 'Wel elke week drie wissels (ma, wo, vr om 14:00) en geen vaste dagen.'],
-    f: d => { const w = wd(d), a = w <= 1 || w >= 4 ? 'frans' : 'samantha'; return wk(d) % 2 === 0 ? a : flip(a); } },
   { name: 'Week om week', tag: 'Rustigst',
     why: ['Een hele week bij Frans, dan een hele week bij Samantha.', 'Wisselen één keer per week: vrijdag om 14:00, uit school.', 'Weinig gesleep met spullen, maar je bent de kinderen 7 dagen kwijt.'],
     f: d => (Math.floor(daysBetween('2026-12-18', d) / 7) % 2 === 0 ? 'samantha' : 'frans') }
@@ -96,7 +96,7 @@ export function mountCoouder(ctx) {
       const d = addDays(first, i), p = who(d, rows), r = rows.find(x => x.day === d);
       const changed = r && PARENTS[r.parent] && r.parent !== base(d);
       // Wisseldag: linksboven wie ze 's ochtends had (brengt om 9:00), rechtsonder wie ze om 14:00 ophaalt
-      const before = who(addDays(d, -1), rows), sw = before !== p;
+      const before = who(addDays(d, -1), rows), sw = !!before && before !== p;
       const split = sw ? ` sw sw-${before ? before[0] : 'x'}${p[0]}` : '';
       const lbl = sw ? (before ? `${PARENTS[before]} brengt om 9:00, ${PARENTS[p]} haalt om 14:00` : `${PARENTS[p]} haalt om 14:00`) : PARENTS[p];
       html += p ? `<button class="co-day ${p === 'frans' ? 'co-f' : 'co-s'}${split}${d === t0 ? ' today' : ''}" data-act="day" data-d="${d}" aria-label="${esc(parse(d).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))}: ${esc(lbl)}${r?.note ? ', ' + esc(r.note) : ''}">
