@@ -182,6 +182,46 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending) { pe
 
 // ---------- Start ----------
 let taken, kijken, dagvragen, weer, bonnetjes, documenten, lasten, financieel, klussen, uitjes, coouder, zoeken;
+// Volgorde van de tegels op Overzicht: per toestel in localStorage (lijst met data-v), pijltjes zoals bij Cadeaus.
+const TILE_KEY = 'gezin-tegels';
+function applyTileOrder() {
+  const nav = $('#view-meer .tiles'); if (!nav) return;
+  let order = []; try { order = JSON.parse(localStorage.getItem(TILE_KEY)) || []; } catch {}
+  const tiles = [...nav.querySelectorAll(':scope > .tile')];
+  const pos = v => { const i = order.indexOf(v); return i < 0 ? 1e3 + tiles.findIndex(t => t.dataset.v === v) : i; };
+  tiles.sort((a, b) => pos(a.dataset.v) - pos(b.dataset.v)).forEach(t => nav.appendChild(t));
+}
+function saveTileOrder() {
+  const nav = $('#view-meer .tiles');
+  try { localStorage.setItem(TILE_KEY, JSON.stringify([...nav.querySelectorAll(':scope > .tile')].map(t => t.dataset.v))); } catch {}
+}
+function tileArrows() {
+  const nav = $('#view-meer .tiles'), tiles = [...nav.querySelectorAll(':scope > .tile')];
+  nav.querySelectorAll('.tile-move').forEach(b => b.remove());
+  if (!nav.classList.contains('ordenen')) return;
+  tiles.forEach((t, i) => t.insertAdjacentHTML('beforeend', `<span class="tile-move"><button type="button" class="mini" data-move="-1" aria-label="Naar voren"${i === 0 ? ' disabled' : ''}>${ICON_UP}</button><button type="button" class="mini" data-move="1" aria-label="Naar achteren"${i === tiles.length - 1 ? ' disabled' : ''}>${ICON_DOWN}</button></span>`));
+}
+function mountTileOrder() {
+  const nav = $('#view-meer .tiles'), btn = $('#tileOrder'); if (!nav || !btn) return;
+  applyTileOrder();
+  btn.onclick = () => {
+    const on = nav.classList.toggle('ordenen');
+    btn.textContent = on ? '✓ Klaar' : '↕ Volgorde aanpassen';
+    btn.classList.toggle('primary', on);
+    tileArrows();
+  };
+  nav.addEventListener('click', e => {
+    if (!nav.classList.contains('ordenen')) return;
+    e.preventDefault();
+    const b = e.target.closest('[data-move]'); if (!b || b.disabled) return;
+    const t = b.closest('.tile'), d = +b.dataset.move;
+    if (d < 0 && t.previousElementSibling) nav.insertBefore(t, t.previousElementSibling);
+    if (d > 0 && t.nextElementSibling) nav.insertBefore(t.nextElementSibling, t);
+    saveTileOrder(); tileArrows();
+    const nb = t.querySelector(`[data-move="${d}"]`); (nb && !nb.disabled ? nb : t.querySelector('[data-move]:not([disabled])'))?.focus();
+  });
+}
+
 async function start() {
   taken = mountTaken({ root: $('#takenRoot'), getTasks: () => S.tasks, isMissing: () => tasksMissing, esc, sb, load, run, toast, openDialog, onChange: taskBadge,
     getMembers: () => S.family_members, me: () => userId });
@@ -201,6 +241,7 @@ async function start() {
     get: () => ({ sources: S.fin_sources, mortgage: S.fin_mortgage, snapshots: S.fin_snapshots, settings: S.fin_settings, todos: S.fin_todos }) });
   coouder = mountCoouder({ root: $('#coouderRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.coouder_dagen, isMissing: () => coMissing });
   lasten = mountLasten({ root: $('#lastenRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.expenses, isMissing: () => lastenMissing });
+  mountTileOrder();
   registerSW();
   route();
   await Promise.all(Object.keys(S).map(load));
