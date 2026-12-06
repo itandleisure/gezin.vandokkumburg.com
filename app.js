@@ -177,7 +177,7 @@ function render(v = current()) {
   const list = $('#view-' + v);
   const a = document.activeElement;
   if (a && list.contains(a) && a.closest('.list') && /INPUT|TEXTAREA/.test(a.tagName)) { pending = true; return; }
-  ({ cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), bonnetjes: () => bonnetjes.render(), documenten: () => documenten.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), coouder: () => coouder.render(), zoeken: () => zoeken.render(), meer: renderPush })[v]();
+  ({ cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), bonnetjes: () => bonnetjes.render(), documenten: () => documenten.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), coouder: () => coouder.render(), zoeken: () => zoeken.render(), meer: () => { weer?.home(); renderPush(); } })[v]();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) { pending = false; render(); } }, 50));
 
@@ -234,7 +234,7 @@ async function start() {
     getPeople: () => { const m = S.fin_settings[0]?.data?.members; return m ? Object.entries(familyMembers(m)).filter(([k]) => k !== 'samen').map(([, n]) => n) : S.family_members.map(r => r.name); } });
   klussen = mountKlussen({ root: $('#klussenRoot'), sb, esc, run, toast, openDialog, load, getJobs: () => S.house_jobs, getContacts: () => S.contacts, isMissing: () => jobsMissing });
   uitjes = mountUitjes({ root: $('#uitjesRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.outings, isMissing: () => outingsMissing });
-  weer = mountWeer({ root: $('#weerRoot'), esc, sb, run, load, getPrefs: () => S.weer_prefs.find(r => r.owner === userId), isMissing: () => weerMissing, userId: () => userId, onSummary: t => { const s = $('#weerTile small'); if (s) s.textContent = t; } });
+  weer = mountWeer({ root: $('#weerRoot'), homeRoot: $('#weerHome'), esc, sb, run, load, getPrefs: () => S.weer_prefs.find(r => r.owner === userId), isMissing: () => weerMissing, userId: () => userId, onSummary: t => { const s = $('#weerTile small'); if (s) s.textContent = t; } });
   zoeken = mountZoeken({ root: $('#zoekenRoot'), esc, open: openItem,
     data: () => ({ notes: S.notes, contacts: S.contacts, gift_lists: S.gift_lists, gift_items: S.gift_items,
       house_jobs: S.house_jobs, outings: S.outings, receipts: S.receipts, documents: S.documents, expenses: S.expenses }) });

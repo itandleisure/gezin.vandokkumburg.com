@@ -11,21 +11,22 @@
 const TZ = 'Europe/Madrid';
 export const HOME = { naam: 'Cómpeta', lat: 36.8333, lon: -3.9726, home: true };
 const BEACH = { naam: 'Torrox Costa', lat: 36.7286, lon: -3.9538 };
-const CACHE_KEY = 'weer-cache-v1', CACHE_MIN = 30, DAYS = 7;
+const CACHE_KEY = 'weer-cache-v2', CACHE_MIN = 30, DAYS = 7, HOURS = 36; // HOURS = zoveel uur vooruit per uur bewaren (regen per uur)
 
 // Nieuwe bron? Achteraan toevoegen. `model` = Open-Meteo-model; leeg = de standaardmix van Open-Meteo.
 export const MODELS = [
-  { id: 'ecmwf', naam: 'ECMWF', uit: 'Europees weercentrum', model: 'ecmwf_ifs025' },
-  { id: 'icon', naam: 'ICON', uit: 'Duitse weerdienst (DWD)', model: 'icon_seamless' },
-  { id: 'gfs', naam: 'GFS', uit: 'Amerikaanse weerdienst (NOAA)', model: 'gfs_seamless' },
-  { id: 'arome', naam: 'Météo-France', uit: 'AROME/ARPEGE, Frankrijk', model: 'meteofrance_seamless' },
-  { id: 'ukmo', naam: 'UK Met Office', uit: 'Britse weerdienst', model: 'ukmo_seamless' },
-  { id: 'mix', naam: 'Open-Meteo', uit: 'Beste mix van modellen', model: '' },
+  { id: 'ecmwf', naam: 'ECMWF', kort: 'ECMWF', uit: 'Europees weercentrum', model: 'ecmwf_ifs025' },
+  { id: 'icon', naam: 'ICON', kort: 'ICON', uit: 'Duitse weerdienst (DWD)', model: 'icon_seamless' },
+  { id: 'gfs', naam: 'GFS', kort: 'GFS', uit: 'Amerikaanse weerdienst (NOAA)', model: 'gfs_seamless' },
+  { id: 'arome', naam: 'Météo-France', kort: 'Météo-Fr', uit: 'AROME/ARPEGE, Frankrijk', model: 'meteofrance_seamless' },
+  { id: 'ukmo', naam: 'UK Met Office', kort: 'UK Met', uit: 'Britse weerdienst', model: 'ukmo_seamless' },
+  { id: 'mix', naam: 'Open-Meteo', kort: 'O-Meteo', uit: 'Beste mix van modellen', model: '' },
 ];
-const MET = { id: 'met', naam: 'MET Norway', uit: 'Noorse weerdienst (Yr)' };
+const MET = { id: 'met', naam: 'MET Norway', kort: 'Yr', uit: 'Noorse weerdienst (Yr)' };
 
 const DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max';
 const CURRENT = 'temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,snowfall,uv_index';
+const HOURLY = 'precipitation,precipitation_probability,temperature_2m,weather_code';
 
 // ---------- Weercodes (WMO) ----------
 export function codeInfo(c) {
@@ -94,6 +95,8 @@ export function apparent(t, rh, windMs) {
 }
 const localParts = d => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
 const localDay = d => { const p = localParts(d); return `${p.year}-${p.month}-${p.day}`; };
+// Sleutel per uur in Spaanse tijd, zoals Open-Meteo hem geeft: "2026-12-06T17:00"
+export const hourKey = d => { const p = localParts(d); return `${p.year}-${p.month}-${p.day}T${p.hour}:00`; };
 export const today = () => localDay(new Date());
 // Meest voorkomende weercode; bij gelijkspel de zwaarste (hogere code)
 function modeCode(codes) {
@@ -106,7 +109,7 @@ function modeCode(codes) {
 // ---------- Ophalen ----------
 function omUrl(p, model, withCurrent = true) {
   const q = new URLSearchParams({ latitude: p.lat, longitude: p.lon, daily: DAILY, timezone: TZ, forecast_days: DAYS, wind_speed_unit: 'kmh' });
-  if (withCurrent) q.set('current', CURRENT);
+  if (withCurrent) { q.set('current', CURRENT); q.set('hourly', HOURLY); }
   if (model) q.set('models', model);
   return 'https://api.open-meteo.com/v1/forecast?' + q;
 }
@@ -120,8 +123,16 @@ async function getJson(url, ms = 12000) {
 }
 
 // Open-Meteo-antwoord omzetten naar { now, days: { 'YYYY-MM-DD': {...} } }
-export function parseOpenMeteo(j) {
-  const c = j.current || {}, d = j.daily || {}, days = {};
+export function parseOpenMeteo(j, nowDate = new Date()) {
+  const c = j.current || {}, d = j.daily || {}, days = {}, hours = {}, h = j.hourly || {};
+  // Per uur alleen het komende stuk bewaren (scheelt opslag), vanaf het lopende uur
+  const from = hourKey(nowDate), to = hourKey(new Date(nowDate.getTime() + HOURS * 36e5));
+  (h.time || []).forEach((t, i) => {
+    if (t < from || t > to) return;
+    const mm = h.precipitation?.[i];
+    if (mm == null) return;
+    hours[t] = { mm, prob: h.precipitation_probability?.[i] ?? null, temp: h.temperature_2m?.[i] ?? null, code: h.weather_code?.[i] ?? null };
+  });
   (d.time || []).forEach((t, i) => {
     const day = {
       code: d.weather_code?.[i] ?? null, tmax: d.temperature_2m_max?.[i] ?? null, tmin: d.temperature_2m_min?.[i] ?? null,
@@ -135,13 +146,14 @@ export function parseOpenMeteo(j) {
     temp: c.temperature_2m, feel: c.apparent_temperature ?? null, mm: c.precipitation ?? null, code: c.weather_code ?? null,
     wind: c.wind_speed_10m ?? null, gust: c.wind_gusts_10m ?? null, dir: c.wind_direction_10m ?? null, uv: c.uv_index ?? null, snow: c.snowfall ?? null,
   };
-  return { now, days };
+  return { now, days, hours };
 }
 
 // MET Norway (locationforecast/complete) omzetten naar hetzelfde formaat
 export function parseMet(j, nowDate = new Date()) {
   const ts = j?.properties?.timeseries || [];
-  const days = {};
+  const days = {}, hours = {};
+  const from = hourKey(nowDate), to = hourKey(new Date(nowDate.getTime() + HOURS * 36e5));
   let now = null;
   for (let i = 0; i < ts.length; i++) {
     const e = ts[i], t = new Date(e.time), inst = e.data?.instant?.details || {}, n1 = e.data?.next_1_hours, n6 = e.data?.next_6_hours;
@@ -162,6 +174,9 @@ export function parseMet(j, nowDate = new Date()) {
     for (const b of [n1, n6]) if (b?.details?.probability_of_precipitation != null) d.probs.push(b.details.probability_of_precipitation);
     const sym = (n1 || n6)?.summary?.symbol_code;
     if (sym) d.codes.push(symbolToCode(sym));
+    const hk = hourKey(t);
+    if (n1?.details?.precipitation_amount != null && hk >= from && hk <= to)
+      hours[hk] = { mm: n1.details.precipitation_amount, prob: n1.details.probability_of_precipitation ?? null, temp: T ?? null, code: symbolToCode(n1.summary?.symbol_code) };
     const h = Number(localParts(t).hour);
     if (n6?.summary?.symbol_code && h >= 10 && h <= 14 && d.noon == null) d.noon = symbolToCode(n6.summary.symbol_code);
     if (!now && t.getTime() + 36e5 > nowDate.getTime() && T != null) {
@@ -179,7 +194,7 @@ export function parseMet(j, nowDate = new Date()) {
       snow: d.snow ? Math.round(d.snow * 10) / 10 : 0, wind: d.winds.length ? Math.max(...d.winds) : null, gust: d.gusts.length ? Math.max(...d.gusts) : null, dir: meanDir(d.dirs),
     };
   }
-  return { now, days: out };
+  return { now, days: out, hours };
 }
 
 export async function fetchAll(place = HOME) {
@@ -189,7 +204,7 @@ export async function fetchAll(place = HOME) {
     place.home ? getJson(omUrl(BEACH, '', false)).then(parseOpenMeteo) : Promise.reject(new Error('geen strand')),
   ];
   const res = await Promise.allSettled(jobs);
-  const sources = [...MODELS, MET].map((s, i) => ({ id: s.id, naam: s.naam, uit: s.uit, ok: res[i].status === 'fulfilled' && (res[i].value.now || Object.keys(res[i].value.days).length > 0), ...(res[i].status === 'fulfilled' ? res[i].value : { now: null, days: {} }) }));
+  const sources = [...MODELS, MET].map((s, i) => ({ id: s.id, naam: s.naam, kort: s.kort, uit: s.uit, ok: res[i].status === 'fulfilled' && (res[i].value.now || Object.keys(res[i].value.days).length > 0), ...(res[i].status === 'fulfilled' ? res[i].value : { now: null, days: {}, hours: {} }) }));
   const beach = res.at(-1).status === 'fulfilled' ? res.at(-1).value.days : {};
   return { at: Date.now(), sources, beach };
 }
@@ -213,6 +228,70 @@ export function combineNow(sources) {
   if (!rows.length) return null;
   const pick = f => rows.map(r => r.d[f]);
   return { n: rows.length, rows, code: modeCode(pick('code')), temp: stats(pick('temp')), feel: stats(pick('feel')), mm: stats(pick('mm')), wind: stats(pick('wind')), gust: stats(pick('gust')), dir: meanDir(pick('dir')), uv: stats(pick('uv')), snow: stats(pick('snow')) };
+}
+
+// ---------- Regen per uur ----------
+// Een uur telt als nat bij een bron vanaf 0,2 mm (net als het regenseintje in gezond-push). Meer dan de helft van de bronnen = regen,
+// minstens één = misschien een bui.
+export const WET_MM = 0.2;
+export function combineHours(sources, nowDate = new Date(), n = 24) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = new Date(nowDate.getTime() + i * 36e5), key = hourKey(t);
+    const rows = sources.filter(s => s.ok && s.hours?.[key]).map(s => ({ s, d: s.hours[key] }));
+    if (!rows.length) { if (out.length) break; continue; }
+    const mm = rows.map(r => r.d.mm), probs = nums(rows.map(r => r.d.prob));
+    out.push({ key, h: Number(key.slice(11, 13)), day: key.slice(0, 10), n: rows.length, rows,
+      wet: mm.filter(v => v >= WET_MM).length, mm: mm.reduce((a, b) => a + b, 0) / rows.length, max: Math.max(...mm),
+      prob: probs.length ? Math.max(...probs) : null, temp: stats(rows.map(r => r.d.temp))?.avg ?? null });
+  }
+  return out;
+}
+const hh = h => String(h % 24).padStart(2, '0') + ':00';
+// Opeenvolgende uren samenvoegen tot blokken: [17,18,19] -> "17:00–20:00"; uren van morgen krijgen "morgen" ervoor
+function blockTxt(hrs, todayKey) {
+  const out = [];
+  let start = null, prev = null;
+  const flush = () => { if (start) out.push(`${start.day !== todayKey && (!out.length || !out.at(-1).startsWith('morgen')) ? 'morgen ' : ''}${hh(start.h)}–${hh(prev.h + 1)}`); };
+  for (const x of hrs) {
+    const next = prev && new Date(new Date(prev.key + ':00Z').getTime() + 36e5).toISOString().slice(0, 16) === x.key;
+    if (!next) { flush(); start = x; }
+    prev = x;
+  }
+  flush();
+  return out.slice(0, 3).join(', ');
+}
+// Kort zinnetje over de regen in de komende uren: { ic, kind: 'regen'|'bui'|'droog', txt }
+export function rainSummary(hrs, todayKey = today()) {
+  if (!hrs.length) return null;
+  const sure = hrs.filter(x => x.wet * 2 > x.n), maybe = hrs.filter(x => x.wet > 0);
+  const probMax = Math.max(0, ...hrs.map(x => x.prob ?? 0));
+  const span = `de komende ${hrs.length} uur`;
+  if (sure.length) {
+    const most = Math.max(...sure.map(x => x.wet)), n = sure[0].n;
+    const nowWet = sure[0] === hrs[0];
+    const dryAt = nowWet && hrs.find((x, i) => i > 0 && x.wet * 2 <= x.n);
+    const first = sure[0];
+    const lead = nowWet ? `Het regent nu${dryAt ? `, droger vanaf ca. ${dryAt.day !== todayKey ? 'morgen ' : ''}${hh(dryAt.h)}` : ''}`
+      : `Regen vanaf ca. ${first.day !== todayKey ? 'morgen ' : ''}${hh(first.h)}`;
+    return { ic: '☔', kind: 'regen', txt: `${lead}`, sub: `Regen: ${blockTxt(sure, todayKey)} (${most} van ${n} bronnen)` };
+  }
+  if (maybe.length >= 2 || probMax >= 40) {
+    const most = Math.max(0, ...maybe.map(x => x.wet)), n = hrs[0].n;
+    return { ic: '🌦️', kind: 'bui', txt: maybe.length ? `Misschien een bui rond ${maybe[0].day !== todayKey ? 'morgen ' : ''}${hh(maybe[0].h)}` : 'Misschien een bui',
+      sub: maybe.length ? `Bui mogelijk: ${blockTxt(maybe, todayKey)} (${most} van ${n} bronnen, de rest droog)` : `Regenkans tot ${probMax}%` };
+  }
+  return { ic: '☀️', kind: 'droog', txt: `Droog ${span}`, sub: maybe.length ? `Hooguit 1 bron geeft een spatje` : `Alle bronnen houden het droog` };
+}
+// Balkjes per uur, zoals Buienradar: hoogte = gemiddelde mm, kleur = hoeveel bronnen regen geven
+export function rainBars(hrs, esc) {
+  if (!hrs.length) return '';
+  const lab = (x, i) => i === 0 ? 'nu' : x.h % 3 === 0 ? String(x.h) : '';
+  return `<div class="wx-bars" role="img" aria-label="Regen per uur, de komende ${hrs.length} uur">${hrs.map((x, i) => {
+    const share = x.n ? x.wet / x.n : 0, ht = x.max < 0.05 ? 0 : Math.max(10, Math.min(100, x.mm / 2 * 100 + (x.wet ? 12 : 0)));
+    const lvl = share > 0.5 ? 'w3' : share >= 0.3 ? 'w2' : share > 0 ? 'w1' : 'w0';
+    return `<div class="wx-bar ${lvl}${x.h === 0 && i ? ' mid' : ''}" title="${esc(hh(x.h))}: ${x.wet} van ${x.n} bronnen, ${mm1(x.mm)} mm"><i style="height:${ht}%"></i><small>${lab(x, i)}</small></div>`;
+  }).join('')}</div>`;
 }
 
 // Hoe eens zijn de bronnen het over de temperatuur?
@@ -283,7 +362,7 @@ function saveCache(d) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(d))
 // Regenseintje: per persoon aan/uit en het uur in `weer_prefs`; de melding zelf stuurt gezond-push (`runRegen()`).
 export const RAIN_HOURS = [6, 7, 8, 9, 10];
 
-// ctx: { root, esc, sb, run, load, getPrefs, isMissing, userId, onSummary(text) } — onSummary zet een kort zinnetje op de tegel onder Meer
+// ctx: { root, homeRoot (blok bovenaan Overzicht), esc, sb, run, load, getPrefs, isMissing, userId, onSummary(text) } — onSummary zet een kort zinnetje op de tegel onder Meer
 export function mountWeer(ctx) {
   const { root, esc } = ctx;
   // homeData = Cómpeta (bewaard in localStorage), hereData = waar je nu bent (alleen in het geheugen)
@@ -293,14 +372,25 @@ export function mountWeer(ctx) {
   async function refresh(force = false) {
     if (busy) return;
     const data = cur();
-    if (!force && data && Date.now() - data.at < CACHE_MIN * 6e4) { summary(); return; }
+    if (!force && data && Date.now() - data.at < CACHE_MIN * 6e4) { summary(); renderHome(); return; }
     busy = true; render();
     const p = place;
     try {
       const d = await fetchAll(p);
       if (d.sources.some(s => s.ok)) { if (p.home) { homeData = d; saveCache(d); } else hereData = d; failed = false; } else failed = true;
     } catch { failed = true; }
-    busy = false; summary(); render();
+    busy = false; summary(); render(); renderHome();
+  }
+  // Overzicht: altijd Cómpeta. Staat het Weer-scherm op een andere plek, dan Cómpeta apart ophalen.
+  let homeBusy = false;
+  async function ensureHome() {
+    renderHome();
+    if (homeData && Date.now() - homeData.at < CACHE_MIN * 6e4) return;
+    if (place.home) return refresh();
+    if (homeBusy) return;
+    homeBusy = true;
+    try { const d = await fetchAll(HOME); if (d.sources.some(s => s.ok)) { homeData = d; saveCache(d); } } catch {}
+    homeBusy = false; summary(); renderHome();
   }
   async function useLocation() {
     if (busy) return;
@@ -336,7 +426,8 @@ export function mountWeer(ctx) {
     const data = homeData; // de tegel toont altijd Cómpeta
     const now = data && combineNow(data.sources), d0 = data && combineDay(data.sources, today());
     if (!now && !d0) return;
-    ctx.onSummary?.(`Nu ${r0(now?.temp?.avg)}° · regen ${d0?.prob ? range(d0.prob, '%') : `bij ${d0?.wet ?? 0} van ${d0?.wetN ?? 0}`}`);
+    const rs = rainSummary(combineHours(data.sources));
+    ctx.onSummary?.(`Nu ${r0(now?.temp?.avg)}° · ${rs ? rs.txt.toLowerCase().replace(/^droog de komende \d+ uur$/, 'droog') : `regen ${d0?.prob ? range(d0.prob, '%') : `bij ${d0?.wet ?? 0} van ${d0?.wetN ?? 0}`}`}`);
   }
 
   function sourceTable(rows, kind) {
@@ -363,6 +454,41 @@ export function mountWeer(ctx) {
       ${snow ? `<p class="wx-alert">❄ Sneeuw mogelijk${d0?.snow?.max ? `: tot ${mm1(d0.snow.max)} cm volgens ${d0.rows.filter(r => r.d.snow > 0.1).length} bron(nen)` : ''}</p>` : ''}
       <details class="wx-more"><summary>Per bron, nu</summary>${sourceTable(now.rows, 'now')}</details>
     </div>`;
+  }
+
+  // Regen per uur voor de komende 24 uur: zinnetje, balkjes en een tabel met elke bron apart
+  function rainHourCard(data) {
+    const hrs = combineHours(data.sources);
+    const sum = rainSummary(hrs);
+    if (!sum) return '';
+    const srcs = data.sources.filter(s => s.ok && hrs.some(x => s.hours?.[x.key]));
+    const cell = v => v == null ? '<td class="mut">–</td>' : `<td class="${v >= WET_MM ? 'wx-wet' : 'mut'}">${v >= 0.05 ? mm1(v) : '·'}</td>`;
+    const table = `<div class="wx-tablewrap"><table class="wx-table wx-hours"><thead><tr><th>Uur</th><th>Regen</th><th>Kans</th>${srcs.map(s => `<th title="${esc(s.naam)}">${esc(s.kort || s.naam)}</th>`).join('')}</tr></thead><tbody>
+      ${hrs.map((x, i) => `<tr class="${x.wet * 2 > x.n ? 'wet' : ''}${x.h === 0 && i ? ' mid' : ''}"><td><b>${i === 0 ? 'nu' : hh(x.h)}</b></td><td>${x.wet}/${x.n}</td><td>${x.prob == null ? '–' : x.prob + '%'}</td>${srcs.map(s => cell(s.hours?.[x.key]?.mm)).join('')}</tr>`).join('')}
+    </tbody></table></div>`;
+    return `<div class="card wx-rainhrs ${sum.kind}">
+      <div class="wx-rainsum"><span class="wx-ic" aria-hidden="true">${sum.ic}</span><span><b>${esc(sum.txt)}</b><small>${esc(sum.sub)}</small></span></div>
+      ${rainBars(hrs, esc)}
+      <details class="wx-more"><summary>Regen per uur, per bron (mm)</summary>
+        <p class="mut wx-tip">"Regen" = bij hoeveel bronnen het dat uur minstens 0,2 mm regent. Kans = de hoogste regenkans die een bron geeft (niet elke bron geeft een kans).</p>${table}</details>
+    </div>`;
+  }
+
+  // Blok bovenaan Overzicht: kort het weer van vandaag in Cómpeta plus de regen per uur; tik gaat naar het Weer-scherm
+  function renderHome() {
+    const el = ctx.homeRoot;
+    if (!el) return;
+    const data = homeData;
+    if (!data) { el.innerHTML = `<a class="card wx-home" href="#weer"><span class="wx-home-top"><span class="wx-ic" aria-hidden="true">⛅</span><span class="wx-home-t"><b>Weer in Cómpeta</b><small>${failed ? 'Kon niet worden opgehaald, tik voor opnieuw' : 'Wordt opgehaald…'}</small></span></span></a>`; return; }
+    const now = combineNow(data.sources), d0 = combineDay(data.sources, today());
+    const hrs = combineHours(data.sources), sum = rainSummary(hrs);
+    const [ic, txt] = codeInfo(d0?.code ?? now?.code);
+    el.innerHTML = `<a class="card wx-home ${sum?.kind || ''}" href="#weer" aria-label="Weer in Cómpeta, tik voor alles">
+      <span class="wx-home-top"><span class="wx-ic" aria-hidden="true">${ic}</span>
+        <span class="wx-home-t"><b>Vandaag ${esc(txt.toLowerCase())}</b><small>Cómpeta${now ? ` · nu ${r0(now.temp.avg)}°` : ''}${d0 ? ` · max ${r0(d0.tmax?.avg)}°, min ${r0(d0.tmin?.avg)}°` : ''}</small></span>
+        <span class="wx-home-go" aria-hidden="true">›</span></span>
+      ${sum ? `<span class="wx-home-rain"><b>${sum.ic} ${esc(sum.txt)}</b><small>${esc(sum.sub)}</small></span>${sum.kind === 'droog' ? '' : rainBars(hrs, esc)}` : ''}
+    </a>`;
   }
 
   function hintBlock(day, beach, label) {
@@ -447,6 +573,7 @@ export function mountWeer(ctx) {
     const at = new Date(data.at).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
     root.innerHTML = `${placeBar()}
       ${now ? nowCard(now, days[0]?.key === today() ? days[0] : null) : ''}
+      ${rainHourCard(data)}
       ${days[0] ? hintBlock(days[0], data.beach?.[days[0].key], 'Vandaag goed om…') : ''}
       ${days[1] ? hintBlock(days[1], data.beach?.[days[1].key], 'Morgen goed om…') : ''}
       <h2 class="wx-h">De komende dagen</h2>
@@ -482,5 +609,5 @@ export function mountWeer(ctx) {
   });
 
   refresh();
-  return { render: () => { render(); refresh(); } };
+  return { render: () => { render(); refresh(); }, home: ensureHome };
 }

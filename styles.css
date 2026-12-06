@@ -959,3 +959,30 @@ dialog{overflow-x:hidden;overscroll-behavior:contain}
 @keyframes hgturn{0%,40%{transform:rotate(0)}50%,90%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.hourglass{animation:none}}
 #dlgForm button[type=submit]:disabled{opacity:.85;cursor:progress}
+
+/* Weer bovenaan Overzicht en regen per uur (weer.js: renderHome, rainHourCard, rainBars) */
+.wx-homewrap{margin-bottom:12px}
+.wx-home{display:grid;gap:10px;color:var(--ink);text-decoration:none;border-left:5px solid var(--blue)}
+.wx-home.regen{border-left-color:var(--blue)}.wx-home.bui{border-left-color:var(--warn)}.wx-home.droog{border-left-color:var(--ok)}
+.wx-home-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:44px}
+.wx-home-t{display:grid}
+.wx-home-t b{font-size:20px}
+.wx-home-t small,.wx-home-rain small,.wx-rainsum small{color:var(--mut);font-size:13px}
+.wx-home-go{font-size:28px;color:var(--blue);font-weight:700}
+.wx-home-rain{display:grid;gap:2px}
+.wx-rainhrs{display:grid;gap:10px;margin-bottom:12px;border-left:5px solid var(--blue)}
+.wx-rainhrs.bui{border-left-color:var(--warn)}.wx-rainhrs.droog{border-left-color:var(--ok)}
+.wx-rainsum{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+.wx-rainsum>span:last-child{display:grid}
+.wx-bars{display:flex;align-items:stretch;gap:2px;height:64px}
+.wx-bar{flex:1;min-width:0;display:grid;grid-template-rows:1fr 16px;position:relative}
+.wx-bar i{align-self:end;display:block;border-radius:3px 3px 0 0;background:var(--blue)}
+.wx-bar::before{content:"";position:absolute;left:0;right:0;bottom:16px;border-bottom:1px solid var(--line)}
+.wx-bar.w1 i{opacity:.35}.wx-bar.w2 i{opacity:.65}.wx-bar.w3 i{opacity:1}
+.wx-bar.mid{border-left:1px dashed var(--mut)}
+.wx-bar small{font-size:11px;color:var(--mut);text-align:left;white-space:nowrap;overflow:visible;line-height:16px}
+.wx-hours td,.wx-hours th{text-align:center}
+.wx-hours td:first-child,.wx-hours th:first-child{text-align:left}
+.wx-hours tr.wet td:first-child b{color:var(--blue)}
+.wx-hours tr.mid td{border-top:2px solid var(--mut)}
+.wx-hours td.wx-wet{color:var(--blue);font-weight:800}
