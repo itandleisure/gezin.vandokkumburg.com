@@ -451,8 +451,11 @@ end $$;
 -- Eén private bucket 'fotos' voor de hele app, met een map per onderdeel (klussen/, bonnetjes/).
 -- Niet openbaar: de app toont foto's via een tijdelijke link (createSignedUrl).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('fotos', 'fotos', false, 5242880, array['image/jpeg','image/png','image/webp','image/heic'])
+values ('fotos', 'fotos', false, 5242880, array['image/jpeg','image/png','image/webp','image/heic','application/pdf'])
 on conflict (id) do nothing;
+-- Bonnetjes mogen ook een pdf zijn (bonnetjes/<id>.pdf), versie 103
+update storage.buckets set allowed_mime_types = array['image/jpeg','image/png','image/webp','image/heic','application/pdf']
+where id = 'fotos' and not ('application/pdf' = any(coalesce(allowed_mime_types, '{}')));
 drop policy if exists "fotos: gezin lezen" on storage.objects;
 create policy "fotos: gezin lezen" on storage.objects for select to authenticated using (bucket_id = 'fotos');
 drop policy if exists "fotos: gezin schrijven" on storage.objects;
