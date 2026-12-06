@@ -335,12 +335,20 @@ function openDialog({ title, fields, onSave, onDelete }) {
   const del = $('#dlgDelete'); del.hidden = !onDelete; del.textContent = 'Verwijderen'; delete del.dataset.sure; del.classList.remove('sure');
   del.onclick = () => confirmTwice(del, 'Verwijderen', async () => { dlg.close(); await onDelete(); });
   $('#dlgCancel').onclick = () => dlg.close();
+  // Eén keer opslaan: tijdens het opslaan (foto's uploaden kan even duren) staat de knop uit,
+  // anders gaf elke extra tik een dubbele bon of klus
+  const save = $('#dlgForm button[type=submit]'); save.disabled = false; save.textContent = 'Opslaan';
   $('#dlgForm').onsubmit = async e => {
     e.preventDefault();
+    if (save.disabled) return;
+    save.disabled = true; save.textContent = 'Bezig met opslaan…';
+    try { await submit(); } finally { save.disabled = false; save.textContent = 'Opslaan'; }
+  };
+  async function submit() {
     const fd = new FormData($('#dlgForm')), out = {};
     fields.forEach(f => { out[f.name] = f.type === 'checkbox' ? fd.has(f.name) : f.type === 'file' ? (f.multiple ? fd.getAll(f.name).filter(x => x?.size) : fd.get(f.name)?.size ? fd.get(f.name) : null) : String(fd.get(f.name) ?? '').trim(); });
     if (await onSave(out) !== false) dlg.close();
-  };
+  }
   dlg.showModal();
   const first = $('#dlgFields input, #dlgFields textarea'); if (first && !fields[0].value) first.focus();
 }

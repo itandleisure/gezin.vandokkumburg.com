@@ -156,7 +156,7 @@ export function mountBonnetjes(ctx) {
   }
 
   function edit(r = {}) {
-    const fs = files(r);
+    const fs = files(r), newId = crypto.randomUUID();   // vast per venster: nooit twee bonnen uit één venster
     ctx.openDialog({
       title: r.id ? 'Bon bewerken' : 'Nieuwe bon',
       fields: [
@@ -173,7 +173,7 @@ export function mountBonnetjes(ctx) {
         const amount = parseAmount(v.amount);
         if (!v.product || !v.bought_on) { toast('Vul in wat je gekocht hebt en wanneer'); return false; }
         if (Number.isNaN(amount)) { toast('Het bedrag klopt niet'); return false; }
-        const id = r.id || crypto.randomUUID();
+        const id = r.id || newId;
         const data = { product: v.product.slice(0, 120), store: v.store.slice(0, 80), bought_on: v.bought_on, amount,
           warranty_until: v.warranty_until || addYears(v.bought_on, WARRANTY_YEARS), note: v.note };
         const keep = fs.filter((f, i) => !v['del' + i]), gone = fs.filter((f, i) => v['del' + i]), added = [];
