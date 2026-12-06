@@ -1,5 +1,6 @@
 // Tegel Bonnetjes: aankopen met een foto van de bon en de einddatum van de garantie.
-// Gedeeld met het gezin. Data: tabel `receipts`; foto (jpg) of pdf van de bon in de privé-bucket `fotos`, map `bonnetjes/` (zie supabase/schema.sql).
+// Gedeeld met het gezin. Data: tabel `receipts`; één of meer foto's (jpg) of pdf's per bon in `files`, in de privé-bucket `fotos`,
+// map `bonnetjes/<id>/` (zie supabase/schema.sql). Oude bonnen hebben alleen `photo_path`; `files()` vangt dat op.
 // "Garantie loopt bijna af" (binnen SOON_DAYS) staat bovenaan; verlopen bonnen staan ingeklapt onderaan.
 
 const BUCKET = 'fotos', FOLDER = 'bonnetjes';
@@ -69,6 +70,8 @@ const ICON_RECEIPT = '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-
 const ICON_PDF = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><text x="12.5" y="17" font-size="6" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">PDF</text></svg>';
 const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
 const pdfPath = p => /\.pdf$/i.test(p || '');
+// Alle bestanden van een bon: `files`, of anders de oude losse `photo_path`
+export const files = r => Array.isArray(r.files) && r.files.length ? r.files : r.photo_path ? [{ path: r.photo_path, type: pdfPath(r.photo_path) ? 'pdf' : 'image' }] : [];
 const ICON_EDIT = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
 // ctx: { root, sb, esc, run, toast, openDialog, load, getItems, isMissing }
@@ -81,10 +84,11 @@ export function mountBonnetjes(ctx) {
   let goneOpen = false;
 
   function row(r) {
+    const fs = files(r), first = fs[0];
     const until = r.warranty_until;
     const st = !until ? '' : until < today() ? 'gone' : daysBetween(today(), until) <= SOON_DAYS ? 'soon' : 'ok';
     return `<div class="rc ${st}" data-id="${esc(r.id)}">
-      <button class="rc-photo" data-act="photo" aria-label="${r.photo_path ? 'Bon bekijken' : 'Foto of pdf toevoegen'}: ${esc(r.product)}">${!r.photo_path ? ICON_RECEIPT : pdfPath(r.photo_path) ? ICON_PDF : `<img alt="" data-path="${esc(r.photo_path)}">`}</button>
+      <button class="rc-photo" data-act="photo" aria-label="${fs.length ? 'Bon bekijken' : 'Foto of pdf toevoegen'}: ${esc(r.product)}">${!first ? ICON_RECEIPT : first.type === 'pdf' ? ICON_PDF : `<img alt="" data-path="${esc(first.path)}">`}${fs.length > 1 ? `<i class="doc-n">${fs.length}</i>` : ''}</button>
       <button class="txt" data-act="edit"><b>${esc(r.product)}</b>
         <small>${[r.store, r.bought_on && fmt(r.bought_on), euro(r.amount)].filter(Boolean).map(esc).join(' · ')}</small>
         ${until ? `<small class="wt">Garantie tot ${esc(fmt(until))} · <span>${esc(left(until))}</span></small>` : '<small class="wt">Geen garantie ingevuld</small>'}
@@ -124,50 +128,46 @@ export function mountBonnetjes(ctx) {
     imgs.forEach(i => { const u = get(i.dataset.path); if (u && i.src !== u) i.src = u; });
   }
 
-  function view(r) {
-    signed([r.photo_path]).then(get => {
-      const u = get(r.photo_path); if (!u) { toast('Bon laden mislukt'); return; }
-      const ov = document.createElement('div');
-      if (pdfPath(r.photo_path)) {
-        // Pdf: zelfde knop als bij Documenten (een pdf openen na een await blokkeert iOS, dus via een link)
-        ov.className = 'photo-view doc-view'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Bon van ' + r.product);
-        ov.innerHTML = `<div class="dv-head"><b>${esc(r.product)}</b><small>Bon als pdf</small></div>
-          <div class="dv-files"><a class="dv-pdf" href="${esc(u)}" target="_blank" rel="noopener">${ICON_PDF}<span>Bon ${esc(r.product)}</span><b>Open pdf</b></a></div>
-          <div class="pv-bar"><button class="btn primary" type="button">Sluiten</button></div>`;
-        ov.addEventListener('click', e => { if (!e.target.closest('a')) ov.remove(); });
-        document.body.appendChild(ov); return;
-      }
-      ov.className = 'photo-view'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Bon van ' + r.product);
-      ov.innerHTML = `<img src="${esc(u)}" alt="Bon van ${esc(r.product)}"><div class="pv-bar"><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Openen</a><button class="btn primary" type="button">Sluiten</button></div>`;
-      ov.addEventListener('click', e => { if (!e.target.closest('a')) ov.remove(); });
-      document.body.appendChild(ov);
-    });
+  // Bekijken: alle foto's en pdf's van de bon onder elkaar (zoals bij Documenten)
+  async function view(r) {
+    const fs = files(r); if (!fs.length) { edit(r); return; }
+    const get = await signed(fs.map(f => f.path));
+    if (fs.some(f => !get(f.path))) { toast('Bon laden mislukt'); return; }
+    const ov = document.createElement('div');
+    ov.className = 'photo-view doc-view'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Bon van ' + r.product);
+    ov.innerHTML = `<div class="dv-head"><b>${esc(r.product)}</b><small>${[r.store, r.bought_on && fmt(r.bought_on), euro(r.amount)].filter(Boolean).map(esc).join(' · ')}</small></div>
+      <div class="dv-files">${fs.map((f, i) => f.type === 'pdf'
+        ? `<a class="dv-pdf" href="${esc(get(f.path))}" target="_blank" rel="noopener">${ICON_PDF}<span>${esc(f.name || 'Bon ' + (i + 1))}</span><b>Open pdf</b></a>`
+        : `<a class="dv-img" href="${esc(get(f.path))}" target="_blank" rel="noopener"><img src="${esc(get(f.path))}" alt="Bon van ${esc(r.product)}, ${i + 1} van ${fs.length}"></a>`).join('')}</div>
+      <div class="pv-bar"><button class="btn" type="button" data-x="edit">Bewerken</button><button class="btn primary" type="button" data-x="close">Sluiten</button></div>`;
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; ov.remove(); if (b.dataset.x === 'edit') edit(r); });
+    document.body.appendChild(ov);
   }
 
-  // Foto wordt verkleind tot JPEG; een pdf gaat ongewijzigd mee (bonnetjes/<id>.jpg of .pdf)
-  async function upload(id, file, old) {
+  // Foto wordt verkleind tot JPEG; een pdf gaat ongewijzigd mee (bonnetjes/<id>/<uuid>.jpg of .pdf)
+  async function upload(id, file) {
     const pdf = isPdf(file);
     const blob = pdf ? file : await shrink(file);
     if (blob.size > 5 * 1024 * 1024) { toast(`${pdf ? 'De pdf' : 'De foto'} is te groot (max. 5 MB)`); return null; }
-    const path = `${FOLDER}/${id}.${pdf ? 'pdf' : 'jpg'}`;
-    const { error } = await sb.storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: pdf ? 'application/pdf' : blob.type || 'image/jpeg' });
+    const path = `${FOLDER}/${id}/${crypto.randomUUID()}.${pdf ? 'pdf' : 'jpg'}`;
+    const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: pdf ? 'application/pdf' : blob.type || 'image/jpeg' });
     if (error) { toast((pdf ? 'Pdf' : 'Foto') + ' opslaan mislukt: ' + error.message); return null; }
-    if (old && old !== path) await sb.storage.from(BUCKET).remove([old]);   // van foto naar pdf of andersom
-    urls.delete(path);
-    return path;
+    return { path, type: pdf ? 'pdf' : 'image', name: String(file.name || '').slice(0, 80) };
   }
 
   function edit(r = {}) {
+    const fs = files(r);
     ctx.openDialog({
       title: r.id ? 'Bon bewerken' : 'Nieuwe bon',
       fields: [
-        { name: 'photo', label: r.photo_path ? 'Andere foto of pdf van de bon (optioneel)' : 'Foto of pdf van de bon', type: 'file', accept: 'image/*,application/pdf,.pdf' },
+        { name: 'photo', label: fs.length ? "Nog een foto of pdf toevoegen (optioneel, meerdere tegelijk kan)" : "Foto's of pdf van de bon (meerdere tegelijk kan)", type: 'file', accept: 'image/*,application/pdf,.pdf', multiple: true },
         { name: 'product', label: 'Wat heb je gekocht?', value: r.product, required: true },
         { name: 'store', label: 'Winkel', value: r.store },
         { name: 'bought_on', label: 'Aankoopdatum', type: 'date', value: r.bought_on || today(), required: true },
         { name: 'amount', label: 'Bedrag in € (optioneel)', inputmode: 'decimal', value: r.amount == null ? '' : String(r.amount).replace('.', ',') },
         { name: 'warranty_until', label: `Garantie tot (leeg = ${WARRANTY_YEARS} jaar na aankoop)`, type: 'date', value: r.warranty_until || '' },
-        { name: 'note', label: 'Notitie (optioneel, bijv. serienummer)', value: r.note }
+        { name: 'note', label: 'Notitie (optioneel, bijv. serienummer)', value: r.note },
+        ...fs.map((f, i) => ({ name: 'del' + i, label: `Verwijder ${f.type === 'pdf' ? 'pdf' : 'foto'} ${i + 1}${f.name ? ' (' + esc(f.name) + ')' : ''}`, type: 'checkbox' }))
       ],
       onSave: async v => {
         const amount = parseAmount(v.amount);
@@ -176,13 +176,24 @@ export function mountBonnetjes(ctx) {
         const id = r.id || crypto.randomUUID();
         const data = { product: v.product.slice(0, 120), store: v.store.slice(0, 80), bought_on: v.bought_on, amount,
           warranty_until: v.warranty_until || addYears(v.bought_on, WARRANTY_YEARS), note: v.note };
-        if (v.photo) { toast(isPdf(v.photo) ? 'Pdf opslaan…' : 'Foto opslaan…'); const p = await upload(id, v.photo, r.photo_path); if (!p) return false; data.photo_path = p; }
+        const keep = fs.filter((f, i) => !v['del' + i]), gone = fs.filter((f, i) => v['del' + i]), added = [];
+        const picked = v.photo || [];
+        for (const [n, f] of picked.entries()) {
+          toast(picked.length > 1 ? `Bestand ${n + 1} van ${picked.length} opslaan…` : isPdf(f) ? 'Pdf opslaan…' : 'Foto opslaan…');
+          const up = await upload(id, f);
+          if (!up) { if (added.length) await sb.storage.from(BUCKET).remove(added.map(x => x.path)); return false; }
+          added.push(up);
+        }
+        data.files = [...keep, ...added];
+        data.photo_path = data.files[0]?.path || null;   // eerste bestand, voor oudere versies van de app
         const ok = await run(r.id ? sb.from('receipts').update(data).eq('id', r.id) : sb.from('receipts').insert({ id, ...data }), r.id ? 'Opgeslagen' : 'Bon bewaard');
-        if (ok) { await ctx.load('receipts'); render(); }
-        return ok;
+        if (!ok) { if (added.length) await sb.storage.from(BUCKET).remove(added.map(x => x.path)); return false; }
+        if (gone.length) await sb.storage.from(BUCKET).remove(gone.map(x => x.path));
+        await ctx.load('receipts'); render();
+        return true;
       },
       onDelete: r.id ? async () => {
-        if (await run(sb.from('receipts').delete().eq('id', r.id), 'Bon verwijderd') && r.photo_path) await sb.storage.from(BUCKET).remove([r.photo_path]);
+        if (await run(sb.from('receipts').delete().eq('id', r.id), 'Bon verwijderd') && fs.length) await sb.storage.from(BUCKET).remove(fs.map(x => x.path));
         await ctx.load('receipts'); render();
       } : null
     });
@@ -193,7 +204,7 @@ export function mountBonnetjes(ctx) {
     const el = e.target.closest('[data-act]'); if (!el) return;
     if (el.dataset.act === 'new') { if (ctx.isMissing()) { toast('De database is nog niet klaar voor bonnetjes'); return; } edit(); return; }
     const r = ctx.getItems().find(x => x.id === el.closest('.rc')?.dataset.id); if (!r) return;
-    if (el.dataset.act === 'photo') { if (r.photo_path) view(r); else edit(r); }
+    if (el.dataset.act === 'photo') view(r);
     if (el.dataset.act === 'edit') edit(r);
   });
 

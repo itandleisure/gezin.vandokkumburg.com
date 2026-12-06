@@ -363,6 +363,9 @@ grant select on public.receipts to service_role;
 alter table public.receipts enable row level security;
 drop policy if exists "alleen gezin" on public.receipts;
 create policy "alleen gezin" on public.receipts for all to authenticated using (true) with check (true);
+-- Meerdere foto's of pdf's per bon (versie 104): [{path, type: 'image'|'pdf', name}], pad bonnetjes/<id>/<uuid>.jpg|pdf.
+-- photo_path blijft het eerste bestand (voor oude bonnen met alleen photo_path).
+alter table public.receipts add column if not exists files jsonb not null default '[]'::jsonb;
 do $$ begin
   alter publication supabase_realtime add table public.receipts;
 exception when duplicate_object then null;
