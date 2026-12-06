@@ -341,7 +341,7 @@ function openDialog({ title, fields, onSave, onDelete }) {
   $('#dlgForm').onsubmit = async e => {
     e.preventDefault();
     if (save.disabled) return;
-    save.disabled = true; save.textContent = 'Bezig met opslaan…';
+    save.disabled = true; save.innerHTML = '<span class="hourglass" aria-hidden="true">⏳</span> Bezig met opslaan…';
     try { await submit(); } finally { save.disabled = false; save.textContent = 'Opslaan'; }
   };
   async function submit() {
