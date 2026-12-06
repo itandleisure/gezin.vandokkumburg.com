@@ -954,3 +954,8 @@ dialog{overflow-x:hidden;overscroll-behavior:contain}
 .tile-move .mini{width:48px;height:44px;background:var(--bg);color:var(--blue)}
 .tile-move .mini:disabled{opacity:.25;cursor:default}
 .tile-move .mini svg{color:var(--blue);width:22px;height:22px}
+/* Zandlopertje op de knop Opslaan zolang er opgeslagen wordt (openDialog in app.js) */
+.hourglass{display:inline-block;animation:hgturn 1.2s ease-in-out infinite}
+@keyframes hgturn{0%,40%{transform:rotate(0)}50%,90%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.hourglass{animation:none}}
+#dlgForm button[type=submit]:disabled{opacity:.85;cursor:progress}
