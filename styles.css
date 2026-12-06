@@ -932,6 +932,8 @@ dialog{overflow-x:hidden;overscroll-behavior:contain}
 .co-why{background:var(--card);border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:15px}
 .co-why small{color:var(--mut);font-weight:600}
 .co-why.preview{border:2px dashed var(--terra)}
+.co-cal p{margin:6px 0 10px;font-size:14px}
+.co-cal .btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;border-radius:10px;font-weight:700;text-decoration:none;color:var(--bg);background:var(--co)}
 .co-why ul{margin:6px 0 0;padding-left:18px}.co-why li{margin:2px 0}
 /* Co-ouderschap: wisseldag schuin gedeeld, linksboven ochtend (brengt 9:00), rechtsonder middag (haalt 14:00) */
 .co-day.sw-fs{background:linear-gradient(135deg,var(--blue) 50%,var(--terra) 50%)}
