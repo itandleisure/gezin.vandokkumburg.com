@@ -125,17 +125,16 @@ export function mountCoouder(ctx) {
     if (notes.length) list.innerHTML += `<div class="group"><h3><span>Notities</span></h3>${notes.map(r => `<p class="co-block"><b>${esc(fmt(r.day))}</b> ${esc(r.note)}</p>`).join('')}</div>`;
   }
 
-  // Agenda-abonnement voor Apple Agenda: twee links (Frans blauw, Samantha terracotta), zodat de kleuren blijven.
+  // Agenda-abonnement voor Apple Agenda: één link, per dag één regel (🔵 Frans, 🟠 Samantha, 🔁 Wissel 14:00).
   // De feed komt van de edge function coouder-agenda; de token staat in de tabel agenda_feed (niet in de repo).
   const cal = root.querySelector('#coCal');
   async function showCal() {
     const { data } = await sb.from('agenda_feed').select('token').eq('id', 1).maybeSingle();
     if (!data?.token) { cal.innerHTML = ''; return; }
-    const url = w => `webcal://${new URL(SUPABASE_URL).host}/functions/v1/coouder-agenda?token=${encodeURIComponent(data.token)}&wie=${w}`;
+    const url = `webcal://${new URL(SUPABASE_URL).host}/functions/v1/coouder-agenda?token=${encodeURIComponent(data.token)}`;
     cal.innerHTML = `<div class="co-why co-cal"><b>📅 In Apple Agenda</b>
-      <p>Tik op een knop en kies <b>Abonneer</b>. Doe het voor allebei, dan krijgt elke ouder een eigen kleur (Frans blauw, Samantha terracotta) en zie je de wisseldagen om 14:00 als aparte afspraak. Wijzigingen hier komen vanzelf mee.</p>
-      <a class="btn co-f" href="${esc(url('frans'))}">Kinderen bij Frans</a>
-      <a class="btn co-s" href="${esc(url('samantha'))}">Kinderen bij Samantha</a></div>`;
+      <p>Tik op de knop en kies <b>Abonneer</b>. Je krijgt één agenda "Co-ouderschap" met per dag bij wie de kinderen zijn: 🔵 Frans, 🟠 Samantha of 🔁 Wissel 14:00. Wijzigingen hier komen vanzelf mee. Doe het op elke iPhone apart.</p>
+      <a class="btn co-f" href="${esc(url)}">Zet in Apple Agenda</a></div>`;
   }
   showCal();
 

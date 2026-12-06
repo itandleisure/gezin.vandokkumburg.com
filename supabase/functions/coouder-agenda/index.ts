@@ -4,7 +4,8 @@
 // De token staat alleen in de database (agenda_feed, id 1), nooit in de repo. Nieuwe token = oude link werkt niet meer.
 // ?wie=frans of ?wie=samantha geeft alleen de dagen van die ouder, zodat elk abonnement een eigen kleur kan krijgen
 // (blauw Frans, terracotta Samantha). Zonder wie: alles in één agenda. Wissel en notitie staan bij wie ze die dag ophaalt.
-// Inhoud: hele-dag-blokken "Kinderen bij Frans/Samantha", een afspraak om 14:00 op elke wisseldag, en de notities.
+// Zonder wie (de standaard, één link): per dag één hele-dag-regel, "🔵 Frans", "🟠 Samantha" of "🔁 Wissel 14:00: Frans → Samantha", met een notitie erachter.
+// Met wie (oude links, twee agenda's): hele-dag-blokken "Kinderen bij Frans/Samantha", een afspraak om 14:00 op elke wisseldag, en de notities.
 // base(), who() en morning() rekenen precies zoals in coouder.js: pas die twee samen aan.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
@@ -72,6 +73,14 @@ export function feed(rowsList: Row[], today: string, stamp: string, wie = '') {
   };
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const p = who(d, rows); if (!p) continue;
+    if (!PARENTS[wie]) { // één agenda voor iedereen: per dag één regel, kleur via het bolletje
+      const m = morning(d, rows), sw = !!m && m !== p, school = wd(d) <= 4, note = rows.get(d)?.note;
+      add(`co-dag-${d}`, ['DTSTART;VALUE=DATE:' + ymd(d), 'DTEND;VALUE=DATE:' + ymd(addDays(d, 1)),
+        `SUMMARY:${esc((sw ? `🔁 Wissel 14:00: ${PARENTS[m!]} → ${PARENTS[p]}` : `${ICON[p]} ${PARENTS[p]}`) + (note ? ` · 📝 ${note}` : ''))}`,
+        `DESCRIPTION:${esc((sw ? (school ? `${PARENTS[m!]} brengt de kinderen om 9:00 naar school, ${PARENTS[p]} haalt ze om 14:00 op.` : `Om 14:00 gaan de kinderen van ${PARENTS[m!]} naar ${PARENTS[p]}.`) : `De kinderen zijn vandaag en vannacht bij ${PARENTS[p]}.`) + (note ? `\nNotitie: ${note}` : ''))}`,
+        'TRANSP:TRANSPARENT']);
+      continue;
+    }
     if (blk && blk.p === p) blk.b = d; else { flush(); blk = { p, a: d, b: d }; }
     // Wisseldag: 's ochtends bij de een, vanaf 14:00 bij de ander
     const m = morning(d, rows);
@@ -86,7 +95,7 @@ export function feed(rowsList: Row[], today: string, stamp: string, wie = '') {
     if (note && only(p)) add(`co-notitie-${d}`, ['DTSTART;VALUE=DATE:' + ymd(d), 'DTEND;VALUE=DATE:' + ymd(addDays(d, 1)),
       `SUMMARY:${esc('📝 ' + note)}`, `DESCRIPTION:${esc(`Co-ouderschap, ${nlDate(d)}. Kinderen vanaf 14:00 en 's nachts bij ${PARENTS[p]}.`)}`, 'TRANSP:TRANSPARENT']);
   }
-  flush();
+  if (PARENTS[wie]) flush();
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gezin Van Dokkumburg//Co-ouderschap//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     `X-WR-CALNAME:${PARENTS[wie] ? 'Kinderen bij ' + PARENTS[wie] : 'Co-ouderschap'}`, 'X-WR-TIMEZONE:Europe/Madrid', 'X-WR-CALDESC:Bij wie de kinderen zijn (uit de gezinsapp)',
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H', `X-APPLE-CALENDAR-COLOR:${wie === 'samantha' ? '#C4502B' : '#1D4E89'}`,
