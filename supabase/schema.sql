@@ -625,3 +625,21 @@ exception when duplicate_object then null;
 end $$;
 -- Co-ouderschap: wie heeft de kinderen 's ochtends (brengt om 9:00). Leeg = wie ze de nacht ervoor had.
 alter table public.coouder_dagen add column if not exists morning text check (morning in ('frans', 'samantha'));
+
+-- ---------- Co-ouderschap als agenda-abonnement (Apple Agenda) ----------
+-- Edge function coouder-agenda levert een .ics-feed; de link bevat deze token. De token maakt de database zelf aan
+-- en staat dus nooit in de repo. Ingelogde gezinsleden mogen hem lezen (de app toont de links in Co-ouderschap).
+-- Nieuwe token (oude links werken dan niet meer): update public.agenda_feed set token = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') where id = 1;
+create table if not exists public.agenda_feed (
+  id int primary key default 1 check (id = 1),
+  token text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')
+);
+insert into public.agenda_feed (id) values (1) on conflict (id) do nothing;
+grant select on public.agenda_feed to authenticated;
+revoke all on public.agenda_feed from anon;
+alter table public.agenda_feed enable row level security;
+drop policy if exists "alleen gezin lezen" on public.agenda_feed;
+create policy "alleen gezin lezen" on public.agenda_feed for select to authenticated using (true);
+-- De edge function leest met de service-role; die heeft hier expliciet leesrecht nodig.
+grant select on public.agenda_feed to service_role;
+grant select on public.coouder_dagen to service_role;

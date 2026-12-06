@@ -8,6 +8,8 @@
 // Tik op een dag: kies Frans, Samantha of "Volgens ritme", met een optionele notitie (bijv. "kerstavond").
 // Gedeeld met het gezin. Afspraken zelf staan in Apple Agenda; dit is alleen wie de kinderen heeft.
 
+import { SUPABASE_URL } from './config.js';
+
 export const PARENTS = { frans: 'Frans', samantha: 'Samantha' };
 export const START = '2026-12-04';          // eerste dag van het schema (vrijdag 14:00 overdracht)
 const BLOCKS = [['2026-12-04', '2026-12-08', 'frans'], ['2026-12-09', '2026-12-12', 'samantha']]
@@ -71,6 +73,7 @@ export function mountCoouder(ctx) {
     <div class="co-grid" id="coGrid"></div>
     <p class="ls-hint">Een dag is bij wie de kinderen die nacht slapen. Op een wisseldag is het vakje schuin gedeeld: linksboven wie ze om 9:00 naar school brengt, rechtsonder wie ze om 14:00 ophaalt. Tik op een dag om hem om te zetten of er een notitie bij te zetten.</p>
     <div id="coList"></div>
+    <div id="coCal"></div>
     <div id="coVar"></div>`;
   const vbox = root.querySelector('#coVar'), now = root.querySelector('#coNow'), grid = root.querySelector('#coGrid'), list = root.querySelector('#coList'), title = root.querySelector('#coMonth');
 
@@ -121,6 +124,20 @@ export function mountCoouder(ctx) {
       `<p class="co-block ${b.p === 'frans' ? 'co-f' : 'co-s'}"><b>${esc(PARENTS[b.p])}</b> ${esc(fmt(b.from))}${b.to !== b.from ? ' t/m ' + esc(fmt(b.to)) : ''} <small>(${daysBetween(b.from, b.to) + 1} ${b.to !== b.from ? 'dagen' : 'dag'})</small></p>`).join('')}</div>` : '';
     if (notes.length) list.innerHTML += `<div class="group"><h3><span>Notities</span></h3>${notes.map(r => `<p class="co-block"><b>${esc(fmt(r.day))}</b> ${esc(r.note)}</p>`).join('')}</div>`;
   }
+
+  // Agenda-abonnement voor Apple Agenda: twee links (Frans blauw, Samantha terracotta), zodat de kleuren blijven.
+  // De feed komt van de edge function coouder-agenda; de token staat in de tabel agenda_feed (niet in de repo).
+  const cal = root.querySelector('#coCal');
+  async function showCal() {
+    const { data } = await sb.from('agenda_feed').select('token').eq('id', 1).maybeSingle();
+    if (!data?.token) { cal.innerHTML = ''; return; }
+    const url = w => `webcal://${new URL(SUPABASE_URL).host}/functions/v1/coouder-agenda?token=${encodeURIComponent(data.token)}&wie=${w}`;
+    cal.innerHTML = `<div class="co-why co-cal"><b>📅 In Apple Agenda</b>
+      <p>Tik op een knop en kies <b>Abonneer</b>. Doe het voor allebei, dan krijgt elke ouder een eigen kleur (Frans blauw, Samantha terracotta) en zie je de wisseldagen om 14:00 als aparte afspraak. Wijzigingen hier komen vanzelf mee.</p>
+      <a class="btn co-f" href="${esc(url('frans'))}">Kinderen bij Frans</a>
+      <a class="btn co-s" href="${esc(url('samantha'))}">Kinderen bij Samantha</a></div>`;
+  }
+  showCal();
 
   function edit(day) {
     if (ctx.isMissing()) { toast('De database is nog niet klaar voor aanpassingen'); return; }
