@@ -61,13 +61,46 @@ const CHOICES = [
   ['Ochtend Samantha, vanaf 14:00 Frans', 'samantha', 'frans']
 ];
 
-// ctx: { root, sb, esc, run, toast, openDialog, load, getItems, isMissing }
+// Overdracht inspreken: spraak wordt meteen tekst. Eerst de spraakherkenning van de browser (Web Speech API, nl-NL);
+// werkt die niet (bijv. in de beginscherm-app op de iPhone), dan het microfoontje op het toetsenbord (dicteren van iOS).
+const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+export function micButton(ta, toast) {
+  const wrap = document.createElement('div'); wrap.className = 'co-mic';
+  wrap.innerHTML = `<button type="button" class="btn co-micbtn">🎙️ Inspreken</button><small class="co-mictip"></small>`;
+  ta.insertAdjacentElement('afterend', wrap);
+  const btn = wrap.querySelector('button'), tip = wrap.querySelector('small');
+  const hint = () => { tip.textContent = 'Tik in het tekstvak en dan op het microfoontje 🎤 op je toetsenbord. Wat je zegt, komt er meteen als tekst in.'; ta.focus(); };
+  let rec = null, base = '';
+  const stop = () => { if (rec) { const r = rec; rec = null; try { r.stop(); } catch {} } btn.textContent = '🎙️ Inspreken'; btn.classList.remove('on'); };
+  btn.onclick = () => {
+    if (rec) { stop(); return; }
+    if (!SR) { hint(); return; }
+    try {
+      rec = new SR(); rec.lang = 'nl-NL'; rec.continuous = true; rec.interimResults = true;
+      base = ta.value.trim();
+      // Elke keer de hele uitslag opnieuw opbouwen: zo komen woorden op de iPhone niet dubbel
+      rec.onresult = e => {
+        let t = ''; for (const r of e.results) t += r[0].transcript;
+        t = t.trim(); if (t) t = t[0].toUpperCase() + t.slice(1);
+        ta.value = base ? base + (/[.!?]$/.test(base) ? ' ' : '. ') + t : t;
+      };
+      rec.onerror = e => { const r = rec; stop(); if (r && ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) hint(); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Inspreken stopte, probeer het nog eens'); };
+      rec.onend = () => { if (rec) stop(); };
+      rec.start();
+      btn.textContent = '⏹ Stop met inspreken'; btn.classList.add('on'); tip.textContent = 'Praat maar, de tekst verschijnt hierboven…';
+    } catch { stop(); hint(); }
+  };
+  return stop;
+}
+
+// ctx: { root, sb, esc, run, toast, openDialog, load, getItems, isMissing, getOverdracht, ovMissing }
 export function mountCoouder(ctx) {
   const { root, sb, esc, run, toast } = ctx;
   let month = null; // 'JJJJ-MM' die nu getoond wordt
   // Keuzeknoppen alleen bij meer dan één variant (Frans koos 2-2-3; de andere zijn weggehaald omdat ze verwarrend waren)
   root.innerHTML = `${VARIANTS.length > 1 ? `<div class="chips co-vars" role="tablist" aria-label="Varianten">${VARIANTS.map((v, i) => `<button class="chip" role="tab" data-act="var" data-i="${i}">${esc(v.name)}</button>`).join('')}</div>` : ''}
     <div id="coNow"></div>
+    <div id="coOv"></div>
     <div class="co-nav"><button class="btn" data-act="prev" aria-label="Vorige maand">‹</button><h3 id="coMonth"></h3><button class="btn" data-act="next" aria-label="Volgende maand">›</button></div>
     <div class="co-legend"><span class="co-f">Frans</span><span class="co-s">Samantha</span><span class="co-x">● aangepast</span></div>
     <div class="co-grid" id="coGrid"></div>
@@ -75,6 +108,7 @@ export function mountCoouder(ctx) {
     <div id="coList"></div>
     <div id="coCal"></div>
     <div id="coVar"></div>`;
+  const ov = root.querySelector('#coOv');
   const vbox = root.querySelector('#coVar'), now = root.querySelector('#coNow'), grid = root.querySelector('#coGrid'), list = root.querySelector('#coList'), title = root.querySelector('#coMonth');
 
   function render() {
@@ -93,6 +127,7 @@ export function mountCoouder(ctx) {
       <b>Kinderen bij ${esc(PARENTS[cur])}</b>
       ${next ? `<small>Wissel ${esc(parse(next).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))} om 14:00: ${esc(PARENTS[who(next, rows)])} haalt ze op${wd(next) <= 4 ? ' bij school' : ''}</small>` : ''}
     </div>${ctx.isMissing() ? '<p class="empty">Aanpassingen kunnen nog niet bewaard worden: de tabel staat nog niet in de database. Het ritme zie je wel.</p>' : ''}`;
+    renderOv(rows);
     // Maandkalender, maandag eerst
     const first = month + '-01', d0 = parse(first);
     title.textContent = d0.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
@@ -123,6 +158,53 @@ export function mountCoouder(ctx) {
     list.innerHTML = blocks.length ? `<div class="group"><h3><span>Blokken deze maand</span></h3>${blocks.map(b =>
       `<p class="co-block ${b.p === 'frans' ? 'co-f' : 'co-s'}"><b>${esc(PARENTS[b.p])}</b> ${esc(fmt(b.from))}${b.to !== b.from ? ' t/m ' + esc(fmt(b.to)) : ''} <small>(${daysBetween(b.from, b.to) + 1} ${b.to !== b.from ? 'dagen' : 'dag'})</small></p>`).join('')}</div>` : '';
     if (notes.length) list.innerHTML += `<div class="group"><h3><span>Notities</span></h3>${notes.map(r => `<p class="co-block"><b>${esc(fmt(r.day))}</b> ${esc(r.note)}</p>`).join('')}</div>`;
+  }
+
+  // Overdracht: wat speelt er, wat is er gebeurd. Ingesproken of getypt, nieuwste bovenaan, gedeeld met beide ouders.
+  let ovAll = false;
+  const when = o => { const d = new Date(o.created_at); return `${d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`; };
+  function renderOv(rows) {
+    if (variant) { ov.innerHTML = ''; return; }
+    const items = (ctx.getOverdracht?.() || []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    const show = ovAll ? items : items.slice(0, 3);
+    ov.innerHTML = `<div class="co-why co-ov"><b>📝 Overdracht</b>
+      <p>Wat speelt er, wat is er gebeurd? Spreek het in voor de ander, het wordt meteen tekst.</p>
+      <button class="btn co-ovnew" data-act="ov-new">🎙️ Overdracht inspreken</button>
+      ${ctx.ovMissing?.() ? '<p class="empty">Overdrachten kunnen nog niet bewaard worden: de tabel staat nog niet in de database.</p>' : ''}
+      ${show.map(o => `<button class="co-ovitem ${o.author === 'frans' ? 'co-f' : 'co-s'}" data-act="ov-edit" data-id="${esc(o.id)}">
+        <small><b>${esc(PARENTS[o.author] || '')}</b> · ${esc(when(o))}</small><span>${esc(o.body)}</span></button>`).join('')}
+      ${items.length > 3 ? `<button class="linkbtn" data-act="ov-all">${ovAll ? 'Minder tonen' : `Alle overdrachten (${items.length})`}</button>` : ''}</div>`;
+  }
+  function editOv(o = {}) {
+    if (ctx.ovMissing?.()) { toast('De database is nog niet klaar voor overdrachten'); return; }
+    const rows = ctx.isMissing() ? [] : ctx.getItems(), t0 = today();
+    // Standaard: wie de kinderen vanochtend had (op een wisseldag is dat wie ze afgeeft)
+    const def = o.author || morning(t0, rows) || who(t0, rows) || 'frans';
+    let stopMic = () => {};
+    ctx.openDialog({
+      title: o.id ? 'Overdracht' : 'Nieuwe overdracht',
+      fields: [
+        { name: 'author', label: 'Van', type: 'select', options: Object.values(PARENTS), value: PARENTS[def] },
+        { name: 'body', label: 'Wat speelt er? (slaap, eten, school, huiswerk, medicijnen, stemming, afspraken)', type: 'textarea', value: o.body || '' }
+      ],
+      onSave: async v => {
+        stopMic();
+        const body = (v.body || '').slice(0, 4000);
+        if (!body) { toast('Spreek eerst iets in of typ een paar woorden'); return false; }
+        const author = Object.keys(PARENTS).find(k => PARENTS[k] === v.author) || def;
+        const row = { author, body, updated_at: new Date().toISOString() };
+        const ok = await run(o.id ? sb.from('coouder_overdracht').update(row).eq('id', o.id) : sb.from('coouder_overdracht').insert(row), 'Overdracht bewaard');
+        if (ok) { await ctx.load('coouder_overdracht'); render(); }
+        return ok;
+      },
+      onDelete: o.id ? async () => { stopMic(); if (await run(sb.from('coouder_overdracht').delete().eq('id', o.id), 'Verwijderd')) { await ctx.load('coouder_overdracht'); render(); } } : null
+    });
+    const ta = document.querySelector('#f-body');
+    if (ta) {
+      ta.rows = 8; ta.placeholder = 'Bijv. Zoë sliep slecht, heeft morgen gym. Sven moet zijn leesboek nog afmaken.';
+      stopMic = micButton(ta, toast);
+      ta.closest('dialog')?.addEventListener('close', () => stopMic(), { once: true });
+    }
   }
 
   // Agenda-abonnement voor Apple Agenda: één link, per dag één regel (🔵 Frans, 🟠 Samantha, 🔁 Wissel 14:00).
@@ -170,6 +252,9 @@ export function mountCoouder(ctx) {
       const m = iso(d).slice(0, 7); if (m < START.slice(0, 7)) return;
       month = m; render(); return;
     }
+    if (act === 'ov-new') { editOv(); return; }
+    if (act === 'ov-edit') { const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (o) editOv(o); return; }
+    if (act === 'ov-all') { ovAll = !ovAll; render(); return; }
     if (act === 'var') { variant = +el.dataset.i; render(); return; }
     if (act === 'day') { if (variant) { toast('Dit is een voorbeeld. Kies "2 op, 2 af" om dagen aan te passen.'); return; } edit(el.dataset.d); }
   });

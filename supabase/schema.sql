@@ -644,6 +644,27 @@ create policy "alleen gezin lezen" on public.agenda_feed for select to authentic
 grant select on public.agenda_feed to service_role;
 grant select on public.coouder_dagen to service_role;
 
+-- ---------- Co-ouderschap: overdracht (wat speelt er, wat is er gebeurd) ----------
+-- Ingesproken of getypt in de app (spraak wordt meteen tekst op de telefoon zelf; er wordt geen geluid bewaard).
+-- author = van wie de overdracht is. Gedeeld met het gezin.
+create table if not exists public.coouder_overdracht (
+  id uuid primary key default gen_random_uuid(),
+  author text not null check (author in ('frans', 'samantha')),
+  body text not null check (length(body) between 1 and 4000),
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+grant select, insert, update, delete on public.coouder_overdracht to authenticated;
+revoke all on public.coouder_overdracht from anon;
+alter table public.coouder_overdracht enable row level security;
+drop policy if exists "alleen gezin" on public.coouder_overdracht;
+create policy "alleen gezin" on public.coouder_overdracht for all to authenticated using ((select public.mag_app('gezin'))) with check ((select public.mag_app('gezin')));
+do $$ begin
+  alter publication supabase_realtime add table public.coouder_overdracht;
+exception when duplicate_object then null;
+end $$;
+
 -- ---------- Voorlezen: zelf ingesproken boeken voor de kinderen ----------
 -- Per boek een titel, wie het voorleest, een foto van de kaft en één of meer opnames (stukjes/hoofdstukken) in `parts`.
 -- Kaft en geluid staan in de private bucket 'voorlezen' onder <boek-id>/. Gedeeld met het gezin; tonen en afspelen via tijdelijke links.
