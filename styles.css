@@ -1065,3 +1065,10 @@ body.vl-playing .vl-s-card{padding-bottom:calc(240px + env(safe-area-inset-botto
 .vl-shelfmove{display:flex;align-items:center;gap:2px}
 .vl-shelfmove small{color:var(--mut);font-size:13px}
 .vl-shelfmove .mini[disabled]{opacity:.3}
+
+/* ---------- Offline ---------- */
+.offline-bar{position:sticky;top:calc(env(safe-area-inset-top) + 64px);z-index:4;margin:0;padding:8px 16px;background:var(--warn);color:#fff;font-size:14px;font-weight:600;text-align:center}
+.vl-local{display:block;color:var(--ok);font-size:13px;font-weight:600}
+.vl-keep{display:grid;gap:6px;margin-top:16px;padding:12px;border-radius:14px;background:var(--okbg)}
+.vl-keep .btn{min-height:48px}
+.vl-keepall{display:grid;gap:6px;margin-top:18px;text-align:center}
