@@ -64,30 +64,60 @@ const CHOICES = [
 // Overdracht inspreken: spraak wordt meteen tekst. Eerst de spraakherkenning van de browser (Web Speech API, nl-NL);
 // werkt die niet (bijv. in de beginscherm-app op de iPhone), dan het microfoontje op het toetsenbord (dicteren van iOS).
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+// Gesproken opmaak: "nieuwe regel" / "enter" = nieuwe regel, "nieuwe alinea" = witregel (zoals dicteren op de iPhone)
+export function spoken(t) {
+  return t.replace(/\s*\b(nieuwe alinea|witregel)\b[.,]?\s*/gi, '\n\n')
+    .replace(/\s*\b(nieuwe regel|volgende regel|enter)\b[.,]?\s*/gi, '\n')
+    .replace(/\n /g, '\n');
+}
+// "Netjes maken": stopwoordjes en dubbele woorden eruit, hoofdletter aan het begin, elke zin op een eigen regel.
+// Alles op de telefoon zelf, er gaat geen tekst naar buiten.
+const FILLERS = ['ehm', 'ehh', 'eh', 'uhm', 'uh', 'hè', 'he', 'zeg maar', 'als het ware', 'weet je', 'nou ja', 'nou', 'joh'];
+export function tidy(text) {
+  const fill = new RegExp(`(^|[\\s,])(${FILLERS.map(f => f.replace(/ /g, '\\s+')).join('|')})(?=[\\s,.!?]|$)[,]?`, 'gi');
+  return text.split(/\n{2,}/).map(par => par.split('\n').map(line => {
+    let l = line.replace(fill, '$1').replace(/\s+/g, ' ')
+      .replace(/\b(\p{L}+)(\s+\1\b)+/giu, '$1')               // "de de" → "de"
+      .replace(/\s+([,.!?])/g, '$1').replace(/,{2,}/g, ',').replace(/^[\s,.]+/, '').trim();
+    // Eén zin per regel, met hoofdletter en een punt aan het eind
+    return l.split(/(?<=[.!?])\s+/).map(z => z.replace(/^[,\s]+/, '').trim()).filter(z => z.replace(/[.,!?]/g, '').trim())
+      .map(z => { z = z[0].toUpperCase() + z.slice(1); return /[.!?:]$/.test(z) ? z : z.replace(/,$/, '') + '.'; }).join('\n');
+  }).filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
+}
 export function micButton(ta, toast) {
   const wrap = document.createElement('div'); wrap.className = 'co-mic';
-  wrap.innerHTML = `<button type="button" class="btn co-micbtn">🎙️ Inspreken</button><small class="co-mictip"></small>`;
+  wrap.innerHTML = `<button type="button" class="btn co-micbtn">🎙️ Inspreken</button>
+    <div class="co-tools"><button type="button" class="btn" data-t="nl">↵ Nieuwe regel</button><button type="button" class="btn" data-t="tidy">✨ Netjes maken</button><button type="button" class="btn" data-t="undo" hidden>↩ Terug</button></div>
+    <small class="co-mictip">Zeg "nieuwe regel" voor een enter. Elke keer dat je opnieuw inspreekt, begint ook een nieuwe regel.</small>`;
   ta.insertAdjacentElement('afterend', wrap);
-  const btn = wrap.querySelector('button'), tip = wrap.querySelector('small');
-  const hint = () => { tip.textContent = 'Tik in het tekstvak en dan op het microfoontje 🎤 op je toetsenbord. Wat je zegt, komt er meteen als tekst in.'; ta.focus(); };
-  let rec = null, base = '';
+  const btn = wrap.querySelector('.co-micbtn'), tip = wrap.querySelector('small'), undo = wrap.querySelector('[data-t="undo"]');
+  const hint = () => { tip.textContent = 'Tik in het tekstvak en dan op het microfoontje 🎤 op je toetsenbord. Zeg "nieuwe regel" voor een enter.'; ta.focus(); };
+  let rec = null, base = '', before = null;
   const stop = () => { if (rec) { const r = rec; rec = null; try { r.stop(); } catch {} } btn.textContent = '🎙️ Inspreken'; btn.classList.remove('on'); };
+  wrap.querySelector('.co-tools').onclick = e => {
+    const t = e.target.closest('[data-t]')?.dataset.t; if (!t) return;
+    if (t === 'nl') { stop(); ta.value = ta.value.replace(/[ \t]+$/, '') + '\n'; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
+    if (t === 'tidy') { stop(); const n = tidy(ta.value); if (n === ta.value.trim()) { toast('Ziet er al netjes uit'); return; } before = ta.value; ta.value = n; undo.hidden = false; return; }
+    if (t === 'undo' && before !== null) { ta.value = before; before = null; undo.hidden = true; }
+  };
+  ta.addEventListener('input', () => { before = null; undo.hidden = true; });
   btn.onclick = () => {
     if (rec) { stop(); return; }
     if (!SR) { hint(); return; }
     try {
       rec = new SR(); rec.lang = 'nl-NL'; rec.continuous = true; rec.interimResults = true;
-      base = ta.value.trim();
+      base = ta.value.replace(/\s+$/, '');
       // Elke keer de hele uitslag opnieuw opbouwen: zo komen woorden op de iPhone niet dubbel
       rec.onresult = e => {
         let t = ''; for (const r of e.results) t += r[0].transcript;
-        t = t.trim(); if (t) t = t[0].toUpperCase() + t.slice(1);
-        ta.value = base ? base + (/[.!?]$/.test(base) ? ' ' : '. ') + t : t;
+        t = spoken(t.trim()); if (t) t = t[0].toUpperCase() + t.slice(1);
+        // Opnieuw inspreken = nieuwe regel
+        ta.value = base ? base + '\n' + t : t;
       };
       rec.onerror = e => { const r = rec; stop(); if (r && ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) hint(); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Inspreken stopte, probeer het nog eens'); };
       rec.onend = () => { if (rec) stop(); };
       rec.start();
-      btn.textContent = '⏹ Stop met inspreken'; btn.classList.add('on'); tip.textContent = 'Praat maar, de tekst verschijnt hierboven…';
+      btn.textContent = '⏹ Stop met inspreken'; btn.classList.add('on'); tip.textContent = 'Praat maar. Zeg "nieuwe regel" voor een enter.';
     } catch { stop(); hint(); }
   };
   return stop;

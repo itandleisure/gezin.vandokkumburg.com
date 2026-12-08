@@ -1103,3 +1103,6 @@ body.lu.vl-playing main{padding-bottom:calc(200px + env(safe-area-inset-bottom))
 .co-mictip{display:block;margin-top:6px;color:var(--mut);font-size:13px}
 
 .lu-uitleg{font-size:14px;margin:0 0 14px}
+.co-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.co-tools .btn{min-height:44px;font-size:15px;font-weight:600}
+.co-tools [data-t="undo"]{grid-column:1/-1}
