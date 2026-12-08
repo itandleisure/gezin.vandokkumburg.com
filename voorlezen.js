@@ -2,6 +2,8 @@
 // Per boek een foto van de kaft en één of meer opnames (stukjes of hoofdstukken). Opnemen gaat in de app (MediaRecorder,
 // op de iPhone audio/mp4) of met een geluidsbestand uit Dictafoon/Bestanden. De kinderen tikken op een kaft en luisteren;
 // de speler loopt vanzelf door naar het volgende stuk en daarna naar het volgende boek op de plank (tenzij "Stop na dit boek").
+// Offline: per boek "Bewaar op deze telefoon" zet kaft en opnames in IndexedDB (`gezin-voorlezen`, sleutel = pad in de bucket).
+// Niet in Cache Storage, want updates.js wist bij een nieuwe versie alle caches. Bewaarde bestanden worden ook online gebruikt.
 // Data: tabel `read_books` (`parts` jsonb [{ path, name, dur }], `cover`, `position`), bestanden in de private bucket `voorlezen`
 // onder <boek-id>/. Afspelen via tijdelijke links. Waar je gebleven was staat per toestel in localStorage (`voorlezen-plek`).
 
@@ -83,15 +85,44 @@ function durationOf(blob) {
   });
 }
 
+// ---------- Opslag op het toestel (IndexedDB) ----------
+let dbP = null;
+function db() {
+  if (!dbP) dbP = new Promise((ok, no) => {
+    const r = indexedDB.open('gezin-voorlezen', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+  return dbP;
+}
+async function idb(mode, fn) {
+  const d = await db();
+  return new Promise((ok, no) => { const tx = d.transaction('files', mode), q = fn(tx.objectStore('files')); tx.oncomplete = () => ok(q?.result); tx.onerror = () => no(tx.error); });
+}
+const idbGet = k => idb('readonly', s => s.get(k));
+const idbPut = (k, v) => idb('readwrite', s => s.put(v, k));
+const idbDel = k => idb('readwrite', s => s.delete(k));
+const idbKeys = () => idb('readonly', s => s.getAllKeys()).then(r => r || []).catch(() => []);
+
 // ctx: { root, sb, esc, run, toast, openDialog, load, getBooks, isMissing }
 export function mountVoorlezen(ctx) {
   const { root, sb, esc, run, toast } = ctx;
   const books = () => [...ctx.getBooks()].sort((a, b) => (a.position - b.position) || ((a.created_at || '') < (b.created_at || '') ? 1 : -1));
   const urls = new Map();   // pad -> { url, exp }
+  const local = new Set();  // paden die op dit toestel staan
+  idbKeys().then(k => { k.forEach(x => local.add(x)); if (k.length) render(); });
+  const onPhone = b => [b.cover, ...(b.parts || []).map(p => p.path)].filter(Boolean).every(p => local.has(p)) && (b.parts || []).length > 0;
   async function signed(paths, secs = 3600) {
-    const now = Date.now(), need = [...new Set(paths)].filter(p => p && !(urls.get(p)?.exp > now + 60e3));
+    const now = Date.now();
+    // Eerst wat op de telefoon staat (blob-link, verloopt niet)
+    for (const p of new Set(paths)) {
+      if (!p || !local.has(p) || urls.get(p)?.exp === Infinity) continue;
+      const blob = await idbGet(p).catch(() => null);
+      if (blob) urls.set(p, { url: URL.createObjectURL(blob), exp: Infinity }); else local.delete(p);
+    }
+    const need = [...new Set(paths)].filter(p => p && !(urls.get(p)?.exp > now + 60e3));
     if (need.length) {
-      const { data } = await sb.storage.from(BUCKET).createSignedUrls(need, secs);
+      const { data } = await sb.storage.from(BUCKET).createSignedUrls(need, secs).catch(() => ({}));
       (data || []).forEach(x => { if (x.signedUrl) urls.set(x.path, { url: x.signedUrl, exp: now + (secs - 300) * 1e3 }); });
     }
     return p => urls.get(p)?.url;
@@ -104,7 +135,8 @@ export function mountVoorlezen(ctx) {
       <button class="btn primary" data-act="all">${ICON_PLAY}<span>Alles afspelen</span></button>
       <button class="btn" data-act="new">+ Boek toevoegen</button></div>
     <label class="vl-mode"><input type="checkbox" class="dv-switch" id="vlThrough"> <span>Doorlopen naar het volgende boek<small>Uit = stoppen na dit boek, fijn bij het slapengaan</small></span></label>
-    <div class="vl-shelf" id="vlShelf"></div>`;
+    <div class="vl-shelf" id="vlShelf"></div>
+    <div class="vl-keepall"><button class="btn" data-act="keepall">📥 Alle boeken op deze telefoon bewaren</button><small class="mut">Om zonder internet te luisteren, bijvoorbeeld in de auto of op reis.</small></div>`;
   const shelf = root.querySelector('#vlShelf'), thr = root.querySelector('#vlThrough');
   thr.checked = through();
   thr.addEventListener('change', () => { localStorage.setItem(MODE_KEY, thr.checked ? 'door' : 'boek'); toast(thr.checked ? 'Loopt door naar het volgende boek' : 'Stopt na dit boek'); });
@@ -125,6 +157,7 @@ export function mountVoorlezen(ctx) {
         </button>
         <button class="vl-info" data-act="open"><b>${esc(b.title)}</b>
           <small>${[b.reader && 'door ' + b.reader, n > 1 ? n + ' stukjes' : '', total(b.parts)].filter(Boolean).map(esc).join(' · ')}</small>
+          ${onPhone(b) ? '<small class="vl-local">✓ Op deze telefoon</small>' : ''}
           ${resume ? `<small class="vl-resume">Verder bij ${n > 1 ? 'stukje ' + (pl.part + 1) + ', ' : ''}${clock(pl.t)}</small>` : ''}
         </button>
         <button class="mini vl-edit" data-act="open" aria-label="Opnames en kaft: ${esc(b.title)}">${ICON_EDIT}</button>
@@ -162,7 +195,7 @@ export function mountVoorlezen(ctx) {
     cur = { ...spot };
     const get = await signed([p.path, b.cover].filter(Boolean), 6 * 3600);
     const src = get(p.path);
-    if (!src) { toast('Opname laden mislukt'); return; }
+    if (!src) { toast(navigator.onLine === false ? 'Geen internet. Bewaar het boek op de telefoon om offline te luisteren.' : 'Opname laden mislukt'); return; }
     audio.src = src;
     if (t > 0) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = Math.min(t, (audio.duration || t + 1) - 1); } catch {} }, { once: true });
     try { await audio.play(); } catch (e) { if (e.name !== 'AbortError') toast('Tik nog een keer op afspelen'); }
@@ -242,6 +275,29 @@ export function mountVoorlezen(ctx) {
     else play({ bookId: b.id, part: 0 });
   }
 
+  // ---------- Bewaren op deze telefoon ----------
+  async function keep(b, quiet) {
+    const paths = [b.cover, ...(b.parts || []).map(p => p.path)].filter(p => p && !local.has(p));
+    let n = 0;
+    for (const p of paths) {
+      if (!quiet) toast(`${b.title}: bewaren ${++n} van ${paths.length}…`);
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(p, 600);
+      if (error || !data?.signedUrl) { toast('Bewaren mislukt. Is er internet?'); return false; }
+      try {
+        const r = await fetch(data.signedUrl); if (!r.ok) throw new Error(r.status);
+        await idbPut(p, await r.blob()); local.add(p);
+      } catch { toast('Bewaren mislukt: ' + (navigator.storage ? 'is er genoeg ruimte en internet?' : 'geen opslag')); return false; }
+    }
+    return true;
+  }
+  async function unkeep(b) {
+    for (const p of [b.cover, ...(b.parts || []).map(x => x.path)].filter(Boolean)) {
+      await idbDel(p).catch(() => {}); local.delete(p);
+      const u = urls.get(p); if (u?.exp === Infinity) { URL.revokeObjectURL(u.url); urls.delete(p); }
+    }
+  }
+  const forget = async paths => { for (const p of paths.filter(Boolean)) { await idbDel(p).catch(() => {}); local.delete(p); urls.delete(p); } };
+
   // ---------- Boek toevoegen of wijzigen (titel, voorlezer, kaft) ----------
   async function uploadFile(path, blob, type) {
     if (blob.size > MAX_MB * 1024 * 1024) { toast(`Het bestand is te groot (max. ${MAX_MB} MB). Neem het op in kortere stukjes.`); return false; }
@@ -271,7 +327,7 @@ export function mountVoorlezen(ctx) {
         if (!b.id) data.position = Math.min(0, ...ctx.getBooks().map(x => x.position || 0)) - 1;   // nieuw boek vooraan op de plank
         const ok = await run(b.id ? sb.from('read_books').update(data).eq('id', b.id) : sb.from('read_books').insert({ id, ...data }), b.id ? 'Opgeslagen' : 'Boek toegevoegd');
         if (!ok) { if (added) await sb.storage.from(BUCKET).remove([added]); return false; }
-        if (added && b.cover) await sb.storage.from(BUCKET).remove([b.cover]);
+        if (added && b.cover) { const was = local.has(b.cover); await sb.storage.from(BUCKET).remove([b.cover]); await forget([b.cover]); if (was) { await idbPut(added, await shrink(v.cover)).catch(() => {}); local.add(added); } }
         await ctx.load('read_books'); render();
         if (!b.id) setTimeout(() => openBook(bookOf(id)), 50);
         else after?.();
@@ -280,7 +336,7 @@ export function mountVoorlezen(ctx) {
       onDelete: b.id ? async () => {
         const paths = [b.cover, ...(b.parts || []).map(p => p.path)].filter(Boolean);
         if (cur && cur.bookId === b.id) stop();
-        if (await run(sb.from('read_books').delete().eq('id', b.id), 'Boek verwijderd') && paths.length) await sb.storage.from(BUCKET).remove(paths);
+        if (await run(sb.from('read_books').delete().eq('id', b.id), 'Boek verwijderd') && paths.length) { await sb.storage.from(BUCKET).remove(paths); await forget(paths); }
         document.querySelector('.vl-sheet')?.remove();
         await ctx.load('read_books'); render();
       } : null
@@ -299,9 +355,10 @@ export function mountVoorlezen(ctx) {
     const path = `${b.id}/${crypto.randomUUID()}.${at.ext}`;
     toast('Opname opslaan…');
     if (!await uploadFile(path, blob, at.type)) return false;
-    const fresh = bookOf(b.id) || b;
+    const fresh = bookOf(b.id) || b, wasLocal = onPhone(fresh);
     const parts = [...(fresh.parts || []), { path, name: name || `Stukje ${(fresh.parts || []).length + 1}`, dur: dur || await durationOf(blob) }];
     if (!await saveParts(fresh, parts, 'Opname bewaard')) { await sb.storage.from(BUCKET).remove([path]); return false; }
+    if (wasLocal) { await idbPut(path, blob).catch(() => {}); local.add(path); }   // stond het boek al op de telefoon, dan dit stukje ook
     return true;
   }
 
@@ -329,6 +386,9 @@ export function mountVoorlezen(ctx) {
           <button class="mini" data-s="up" aria-label="Eerder"${k === 0 ? ' disabled' : ''}>${ICON_UP}</button>
           <button class="mini" data-s="down" aria-label="Later"${k === parts.length - 1 ? ' disabled' : ''}>${ICON_DOWN}</button>
           <button class="mini vl-del" data-s="del" aria-label="Verwijder: ${esc(p.name)}">${ICON_TRASH}</button></li>`).join('')}</ol>
+        ${parts.length ? `<div class="vl-keep">${onPhone(bk)
+          ? '<span class="vl-local">✓ Staat op deze telefoon, ook zonder internet te beluisteren</span><button class="btn" data-s="unkeep">Van telefoon halen</button>'
+          : '<button class="btn primary" data-s="keep">📥 Bewaar op deze telefoon</button><small class="mut">Dan kunnen de kinderen ook zonder internet luisteren.</small>'}</div>` : ''}
         <div class="vl-s-foot">
           <button class="btn" data-s="edit">Titel, voorlezer of kaft</button>
           <span class="vl-shelfmove"><button class="mini" data-s="sup" aria-label="Eerder op de plank"${i <= 0 ? ' disabled' : ''}>${ICON_UP}</button><small>Plek op de plank</small><button class="mini" data-s="sdown" aria-label="Later op de plank"${i >= all.length - 1 ? ' disabled' : ''}>${ICON_DOWN}</button></span>
@@ -348,6 +408,8 @@ export function mountVoorlezen(ctx) {
       const el = e.target.closest('[data-s]'); if (!el || el.disabled) return;
       const s = el.dataset.s, bk = bookOf(b.id) || b, parts = [...(bk.parts || [])], k = Number(el.closest('li')?.dataset.k);
       if (s === 'close') { if (rec) { toast('Stop eerst de opname'); return; } ov.remove(); }
+      if (s === 'keep') { el.disabled = true; el.innerHTML = '<span class="hourglass" aria-hidden="true">⏳</span> Bewaren…'; if (await keep(bk)) toast('Staat op deze telefoon'); render(); draw(); }
+      if (s === 'unkeep') { await unkeep(bk); toast('Van deze telefoon gehaald'); render(); draw(); }
       if (s === 'rec') startRec(bk, ov.querySelector('#vlRec'), draw);
       if (s === 'edit') editBook(bk, draw);
       if (s === 'play') {
@@ -369,7 +431,7 @@ export function mountVoorlezen(ctx) {
         if (!el.dataset.sure) { el.dataset.sure = 1; el.classList.add('sure'); el.setAttribute('aria-label', 'Zeker? Tik nog een keer'); toast('Tik nog een keer op het prullenbakje om dit stukje te verwijderen'); setTimeout(() => { delete el.dataset.sure; el.classList.remove('sure'); }, 3000); return; }
         const [gone] = parts.splice(k, 1);
         if (cur && cur.bookId === bk.id) { if (cur.part === k) stop(); else if (cur.part > k) cur.part--; }
-        if (await saveParts(bk, parts, 'Stukje verwijderd')) { await sb.storage.from(BUCKET).remove([gone.path]); draw(); }
+        if (await saveParts(bk, parts, 'Stukje verwijderd')) { await sb.storage.from(BUCKET).remove([gone.path]); await forget([gone.path]); draw(); }
       }
       if (s === 'sup' || s === 'sdown') {
         const all = books(), i = all.findIndex(x => x.id === bk.id), j = s === 'sup' ? i - 1 : i + 1;
@@ -449,6 +511,13 @@ export function mountVoorlezen(ctx) {
     const el = e.target.closest('[data-act]'); if (!el) return;
     const a = el.dataset.act;
     if (a === 'new') { if (ctx.isMissing()) { toast('De database is nog niet klaar voor voorlezen'); return; } editBook(); return; }
+    if (a === 'keepall') {
+      const todo = books().filter(b => (b.parts || []).length && !onPhone(b));
+      if (!todo.length) { toast(books().length ? 'Alles staat al op deze telefoon' : 'Er is nog niets ingesproken'); return; }
+      el.disabled = true; el.innerHTML = '<span class="hourglass" aria-hidden="true">⏳</span> Bewaren…';
+      (async () => { let ok = true; for (const b of todo) if (!(ok = await keep(b))) break; if (ok) toast('Alle boeken staan op deze telefoon'); el.disabled = false; el.textContent = '📥 Alle boeken op deze telefoon bewaren'; render(); })();
+      return;
+    }
     if (a === 'all') {
       const q = books4queue(); if (!q.length) { toast('Er is nog niets ingesproken'); return; }
       if (cur) { toggle(); return; }

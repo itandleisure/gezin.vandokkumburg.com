@@ -16,6 +16,7 @@ import { mountDocumenten } from './documenten.js';
 import { mountVoorlezen } from './voorlezen.js';
 import { familyMembers } from './financieel.js';
 import { registerSW, pushState, enablePush, disablePush, testPush } from './push.js';
+import { bereikbaar, bekendeGebruiker, bewaar, lees, netwerkFout } from './offline.js';
 
 // ---------- Helpers ----------
 const pad = n => String(n).padStart(2, '0');
@@ -70,8 +71,13 @@ function taskBadge() {
 const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], read_books: [] };
 const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', read_books: 'position' };
 
+// Offline: zonder internet gestart (of verbinding weg). Dan de laatst bewaarde gegevens van dit toestel.
+let offline = false;
+function offlineBar() { const b = $('#offlineBar'); if (b) b.hidden = !offline; document.body.classList.toggle('is-offline', offline); }
 async function load(t) {
+  if (offline) { const c = lees(userId, t); if (c) S[t] = c; if (t === 'tasks') taskBadge(); return; }
   const { data, error } = await sb.from(t).select('*').order(ORDER[t], { ascending: t !== 'notes' });
+  if (error && netwerkFout(error)) { const c = lees(userId, t); if (c) { S[t] = c; if (t === 'tasks') taskBadge(); } return; }
   // Taken: als de tabel nog niet bestaat, rustig een lege lijst tonen in plaats van een foutmelding
   if (t === 'tasks') tasksMissing = !!error;
   // Kijken: idem
@@ -97,11 +103,13 @@ async function load(t) {
   if (t === 'read_books') readMissing = !!error;
   if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'read_books' && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
   S[t] = data || [];
+  bewaar(userId, t, S[t]);
   if (t === 'tasks') taskBadge();
 }
 async function run(promise, okMsg) {
+  if (offline) { toast('Geen internet: wijzigen kan alleen online'); return false; }
   const { error } = await promise;
-  if (error) { toast('Niet gelukt: ' + error.message); return false; }
+  if (error) { toast(netwerkFout(error) ? 'Geen internet: wijzigen kan alleen online' : 'Niet gelukt: ' + error.message); return false; }
   if (okMsg) toast(okMsg);
   return true;
 }
@@ -142,9 +150,24 @@ sb.auth.onAuthStateChange((event, session) => {
     return;
   }
   if (event === 'SIGNED_OUT') { location.href = gedeeld.PORTAAL; return; }
+  if (offline && !session) return;   // offline gestart: geen inlogscherm
   show(session);
 });
-gedeeld.eisToegang('gezin').then(() => sb.auth.getSession()).then(({ data }) => show(data.session));
+// Zonder internet: niet bij familie controleren (lukt niet en stuurt je naar een pagina die offline niet laadt),
+// maar starten met de laatst bekende gebruiker en de bewaarde gegevens. Komt het internet terug, dan alles opnieuw laden.
+bereikbaar(gedeeld.SUPABASE_URL, gedeeld.SUPABASE_KEY).then(ok => {
+  if (ok) { gedeeld.eisToegang('gezin').then(() => sb.auth.getSession()).then(({ data }) => show(data.session)); return; }
+  const id = bekendeGebruiker('gezin');
+  if (!id) { $('#login').hidden = false; $('#loginForm').hidden = true; $('#loginMsg').textContent = 'Geen internet. Open de app één keer met internet, daarna werkt hij ook offline.'; return; }
+  offline = true; offlineBar(); show({ user: { id } });
+});
+window.addEventListener('online', async () => {
+  if (!offline || !(await bereikbaar(gedeeld.SUPABASE_URL, gedeeld.SUPABASE_KEY))) return;
+  offline = false; offlineBar();
+  const { data } = await sb.auth.getSession();
+  if (data.session) { userId = data.session.user.id; await Promise.all(Object.keys(S).map(load)); render(); toast('Weer online'); }
+  else location.reload();
+});
 
 // ---------- Navigatie ----------
 const VIEWS = { cadeaus: 'Cadeaus', notities: 'Notities', nummers: 'Belangrijke nummers', taken: 'Terugkerende taken', kijken: 'Kijken', dagvragen: 'Dagvragen', weer: 'Weersvoorspelling', bonnetjes: 'Bonnetjes en garantie', documenten: 'Documenten', lasten: 'Vaste lasten', financieel: 'Financieel', klussen: 'Klussen in huis', uitjes: 'Uitjes in de buurt', coouder: 'Co-ouderschap', voorlezen: 'Voorlezen', meer: 'Gezin', zoeken: 'Zoeken' };
@@ -263,6 +286,8 @@ async function start() {
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'visible') { await Promise.all(Object.keys(S).map(load)); render(); }
   });
+  // Bewaarde gegevens en opnames niet laten opruimen door de iPhone
+  navigator.storage?.persist?.().catch(() => {});
 }
 
 // ---------- Zoeken door de hele app ----------
