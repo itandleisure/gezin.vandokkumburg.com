@@ -57,7 +57,7 @@ let outingsMissing = false;
 let receiptsMissing = false;
 let docsMissing = false;
 let lastenMissing = false;
-let coMissing = false;
+let coMissing = false, ovMissing = false;
 let readMissing = false;
 // Financieel: tabellen fin_*; ontbreekt fin_sources, dan een rustige melding
 const FIN = ['fin_sources', 'fin_mortgage', 'fin_snapshots', 'fin_settings', 'fin_todos'];
@@ -68,8 +68,8 @@ function taskBadge() {
   const n = dueCount(S.tasks);
   for (const b of [$('#taskBadge'), $('#taskBadgeTile')]) if (b) { b.textContent = n; b.hidden = !n; }
 }
-const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], read_books: [] };
-const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', read_books: 'position' };
+const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], coouder_overdracht: [], read_books: [] };
+const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', coouder_overdracht: 'created_at', read_books: 'position' };
 
 // Offline: zonder internet gestart (of verbinding weg). Dan de laatst bewaarde gegevens van dit toestel.
 let offline = false;
@@ -99,9 +99,10 @@ async function load(t) {
   if (t === 'fin_sources') finMissing = !!error;
   // Co-ouderschap: zonder tabel werkt het ritme gewoon, alleen aanpassingen niet
   if (t === 'coouder_dagen') coMissing = !!error;
+  if (t === 'coouder_overdracht') ovMissing = !!error;
   // Voorlezen: idem, tot de tabel read_books bestaat
   if (t === 'read_books') readMissing = !!error;
-  if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'read_books' && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
+  if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'coouder_overdracht' && t !== 'read_books' && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
   S[t] = data || [];
   bewaar(userId, t, S[t]);
   if (t === 'tasks') taskBadge();
@@ -267,7 +268,7 @@ async function start() {
       house_jobs: S.house_jobs, outings: S.outings, receipts: S.receipts, documents: S.documents, expenses: S.expenses, read_books: S.read_books }) });
   financieel = mountFinancieel({ root: $('#financieelRoot'), sb, esc, run, toast, openDialog, load, isMissing: () => finMissing,
     get: () => ({ sources: S.fin_sources, mortgage: S.fin_mortgage, snapshots: S.fin_snapshots, settings: S.fin_settings, todos: S.fin_todos }) });
-  coouder = mountCoouder({ root: $('#coouderRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.coouder_dagen, isMissing: () => coMissing });
+  coouder = mountCoouder({ root: $('#coouderRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.coouder_dagen, isMissing: () => coMissing, getOverdracht: () => S.coouder_overdracht, ovMissing: () => ovMissing });
   voorlezen = mountVoorlezen({ root: $('#voorlezenRoot'), sb, esc, run, toast, openDialog, load, getBooks: () => S.read_books, isMissing: () => readMissing });
   lasten = mountLasten({ root: $('#lastenRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.expenses, isMissing: () => lastenMissing });
   mountTileOrder();

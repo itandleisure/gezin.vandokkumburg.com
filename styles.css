@@ -1083,3 +1083,16 @@ body.lu .vl-playicon svg{width:32px;height:32px}
 body.lu .vl-player{bottom:calc(12px + env(safe-area-inset-bottom))}
 body.lu main{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 body.lu.vl-playing main{padding-bottom:calc(200px + env(safe-area-inset-bottom))}
+
+/* Co-ouderschap: overdracht inspreken */
+.co-ov p{margin:4px 0 10px;font-size:14px}
+.co-ovnew{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;font-size:16px;font-weight:700;background:var(--terra);border-color:var(--terra);color:#fff;border-radius:12px}
+.co-ovitem{display:block;width:100%;text-align:left;margin-top:8px;padding:8px 12px;border:0;border-left:5px solid var(--co);background:var(--bg);color:inherit;border-radius:8px;font:inherit;cursor:pointer}
+.co-ovitem small{display:block;color:var(--mut);font-size:12px;margin-bottom:2px}
+.co-ovitem span{display:block;white-space:pre-wrap;font-size:15px}
+.co-ov .linkbtn{margin-top:8px;background:none;border:0;color:var(--blue);font:inherit;font-weight:600;min-height:44px;padding:0;cursor:pointer}
+.co-mic{margin:-4px 0 12px}
+.co-micbtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;font-size:16px;font-weight:700;background:var(--blue);border-color:var(--blue);color:#fff;border-radius:12px}
+.co-micbtn.on{background:var(--terra);border-color:var(--terra);animation:co-pulse 1.2s ease-in-out infinite}
+@keyframes co-pulse{50%{opacity:.75}}
+.co-mictip{display:block;margin-top:6px;color:var(--mut);font-size:13px}
