@@ -643,3 +643,38 @@ create policy "alleen gezin lezen" on public.agenda_feed for select to authentic
 -- De edge function leest met de service-role; die heeft hier expliciet leesrecht nodig.
 grant select on public.agenda_feed to service_role;
 grant select on public.coouder_dagen to service_role;
+
+-- ---------- Voorlezen: zelf ingesproken boeken voor de kinderen ----------
+-- Per boek een titel, wie het voorleest, een foto van de kaft en één of meer opnames (stukjes/hoofdstukken) in `parts`.
+-- Kaft en geluid staan in de private bucket 'voorlezen' onder <boek-id>/. Gedeeld met het gezin; tonen en afspelen via tijdelijke links.
+create table if not exists public.read_books (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (length(title) between 1 and 120),
+  reader text not null default '' check (length(reader) <= 60),   -- wie leest voor, bijv. Papa
+  cover text,                                                      -- pad in bucket 'voorlezen', bijv. <id>/kaft-<uuid>.jpg
+  parts jsonb not null default '[]'::jsonb,                        -- [{ path, name, dur (seconden) }]
+  position int not null default 0,                                 -- volgorde op de plank (kleiner = eerder)
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz default now()
+);
+grant select, insert, update, delete on public.read_books to authenticated;
+revoke all on public.read_books from anon;
+alter table public.read_books enable row level security;
+drop policy if exists "alleen gezin" on public.read_books;
+create policy "alleen gezin" on public.read_books for all to authenticated using ((select public.mag_app('gezin'))) with check ((select public.mag_app('gezin')));
+do $$ begin
+  alter publication supabase_realtime add table public.read_books;
+exception when duplicate_object then null;
+end $$;
+-- Private bucket 'voorlezen' (max 50 MB per bestand, het maximum van het gratis plan): geluid en kaftfoto's.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('voorlezen', 'voorlezen', false, 52428800, array['audio/mp4','audio/x-m4a','audio/m4a','audio/aac','audio/mpeg','audio/mp3','audio/wav','audio/x-wav','audio/webm','audio/ogg','video/mp4','image/jpeg','image/png','image/webp','image/heic'])
+on conflict (id) do nothing;
+drop policy if exists "voorlezen: gezin lezen" on storage.objects;
+create policy "voorlezen: gezin lezen" on storage.objects for select to authenticated using (bucket_id = 'voorlezen' and (select public.mag_app('gezin')));
+drop policy if exists "voorlezen: gezin schrijven" on storage.objects;
+create policy "voorlezen: gezin schrijven" on storage.objects for insert to authenticated with check (bucket_id = 'voorlezen' and (select public.mag_app('gezin')));
+drop policy if exists "voorlezen: gezin wijzigen" on storage.objects;
+create policy "voorlezen: gezin wijzigen" on storage.objects for update to authenticated using (bucket_id = 'voorlezen' and (select public.mag_app('gezin'))) with check (bucket_id = 'voorlezen' and (select public.mag_app('gezin')));
+drop policy if exists "voorlezen: gezin verwijderen" on storage.objects;
+create policy "voorlezen: gezin verwijderen" on storage.objects for delete to authenticated using (bucket_id = 'voorlezen' and (select public.mag_app('gezin')));
