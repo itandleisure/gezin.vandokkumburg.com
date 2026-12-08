@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d4e89">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Luisterboeken</title>
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="icon" href="../icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body class="lu">
+<!-- Luisterboeken voor de kinderen: alleen luisteren (opnemen gebeurt in Gezin › Voorlezen). Eigen tegel op familie.vandokkumburg.com, app-id 'luisteren'. -->
+<header class="top">
+  <h1>🎧 Luisterboeken</h1>
+  <div class="top-btns">
+    <a class="icon-btn" href="https://familie.vandokkumburg.com/" aria-label="Terug naar de beginpagina" title="Beginpagina">
+      <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>
+    </a>
+  </div>
+</header>
+<p class="offline-bar" id="offlineBar" role="status" hidden>Geen internet · je kunt luisteren naar de boeken die bewaard zijn.</p>
+<main><div id="luRoot"><p class="empty">Even laden…</p></div></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="luisteren.js"></script>
+</body>
+</html>

@@ -104,7 +104,8 @@ const idbPut = (k, v) => idb('readwrite', s => s.put(v, k));
 const idbDel = k => idb('readwrite', s => s.delete(k));
 const idbKeys = () => idb('readonly', s => s.getAllKeys()).then(r => r || []).catch(() => []);
 
-// ctx: { root, sb, esc, run, toast, openDialog, load, getBooks, isMissing }
+// ctx: { root, sb, esc, run, toast, openDialog, load, getBooks, isMissing, kid }
+// kid: true = de kinderpagina Luisterboeken (luisteren/): alleen luisteren en bewaren, geen opnemen of wijzigen.
 export function mountVoorlezen(ctx) {
   const { root, sb, esc, run, toast } = ctx;
   const books = () => [...ctx.getBooks()].sort((a, b) => (a.position - b.position) || ((a.created_at || '') < (b.created_at || '') ? 1 : -1));
@@ -131,12 +132,13 @@ export function mountVoorlezen(ctx) {
   const getPlace = () => { try { return JSON.parse(localStorage.getItem(PLACE_KEY)) || null; } catch { return null; } };
   const setPlace = p => { try { localStorage.setItem(PLACE_KEY, JSON.stringify(p)); } catch {} };
 
-  root.innerHTML = `<div class="vl-top">
+  const kid = !!ctx.kid;
+  root.innerHTML = `<div class="vl-top${kid ? ' kid' : ''}">
       <button class="btn primary" data-act="all">${ICON_PLAY}<span>Alles afspelen</span></button>
-      <button class="btn" data-act="new">+ Boek toevoegen</button></div>
+      ${kid ? '' : '<button class="btn" data-act="new">+ Boek toevoegen</button>'}</div>
     <label class="vl-mode"><input type="checkbox" class="dv-switch" id="vlThrough"> <span>Doorlopen naar het volgende boek<small>Uit = stoppen na dit boek, fijn bij het slapengaan</small></span></label>
     <div class="vl-shelf" id="vlShelf"></div>
-    <div class="vl-keepall"><button class="btn" data-act="keepall">📥 Alle boeken op deze telefoon bewaren</button><small class="mut">Om zonder internet te luisteren, bijvoorbeeld in de auto of op reis.</small></div>`;
+    <div class="vl-keepall"><button class="btn" data-act="keepall">📥 Alle boeken op dit toestel bewaren</button><small class="mut">Om zonder internet te luisteren, bijvoorbeeld in de auto of op reis.</small></div>`;
   const shelf = root.querySelector('#vlShelf'), thr = root.querySelector('#vlThrough');
   thr.checked = through();
   thr.addEventListener('change', () => { localStorage.setItem(MODE_KEY, thr.checked ? 'door' : 'boek'); toast(thr.checked ? 'Loopt door naar het volgende boek' : 'Stopt na dit boek'); });
@@ -144,8 +146,8 @@ export function mountVoorlezen(ctx) {
   // ---------- Plank met kaften ----------
   function render() {
     if (ctx.isMissing()) { shelf.innerHTML = '<p class="empty">Voorlezen staat nog niet in de database. Zodra die is klaargezet, kun je hier boeken inspreken.</p>'; return; }
-    const list = books();
-    if (!list.length) { shelf.innerHTML = '<p class="empty">Nog geen boeken. Tik op "Boek toevoegen", maak een foto van de kaft en lees het voor. Daarna kunnen de kinderen hier op de kaft tikken en luisteren.</p>'; return; }
+    const list = kid ? books().filter(b => (b.parts || []).length) : books();
+    if (!list.length) { shelf.innerHTML = (kid ? '<p class="empty">Er staan nog geen luisterboeken klaar. Vraag papa of mama om er een in te spreken!</p>' : '<p class="empty">Nog geen boeken. Tik op "Boek toevoegen", maak een foto van de kaft en lees het voor. Daarna kunnen de kinderen hier op de kaft tikken en luisteren. Zij vinden ze ook in de tegel Luisterboeken op de familiepagina.</p>'); return; }
     const pl = getPlace();
     shelf.innerHTML = list.map(b => {
       const n = (b.parts || []).length, playing = cur && cur.bookId === b.id;
@@ -157,10 +159,10 @@ export function mountVoorlezen(ctx) {
         </button>
         <button class="vl-info" data-act="open"><b>${esc(b.title)}</b>
           <small>${[b.reader && 'door ' + b.reader, n > 1 ? n + ' stukjes' : '', total(b.parts)].filter(Boolean).map(esc).join(' · ')}</small>
-          ${onPhone(b) ? '<small class="vl-local">✓ Op deze telefoon</small>' : ''}
+          ${onPhone(b) ? '<small class="vl-local">✓ Bewaard, ook zonder internet</small>' : ''}
           ${resume ? `<small class="vl-resume">Verder bij ${n > 1 ? 'stukje ' + (pl.part + 1) + ', ' : ''}${clock(pl.t)}</small>` : ''}
         </button>
-        <button class="mini vl-edit" data-act="open" aria-label="Opnames en kaft: ${esc(b.title)}">${ICON_EDIT}</button>
+        ${kid ? '' : `<button class="mini vl-edit" data-act="open" aria-label="Opnames en kaft: ${esc(b.title)}">${ICON_EDIT}</button>`}
       </div>`;
     }).join('');
     covers(shelf);
@@ -513,9 +515,9 @@ export function mountVoorlezen(ctx) {
     if (a === 'new') { if (ctx.isMissing()) { toast('De database is nog niet klaar voor voorlezen'); return; } editBook(); return; }
     if (a === 'keepall') {
       const todo = books().filter(b => (b.parts || []).length && !onPhone(b));
-      if (!todo.length) { toast(books().length ? 'Alles staat al op deze telefoon' : 'Er is nog niets ingesproken'); return; }
+      if (!todo.length) { toast(books().length ? 'Alles staat al op dit toestel' : 'Er is nog niets ingesproken'); return; }
       el.disabled = true; el.innerHTML = '<span class="hourglass" aria-hidden="true">⏳</span> Bewaren…';
-      (async () => { let ok = true; for (const b of todo) if (!(ok = await keep(b))) break; if (ok) toast('Alle boeken staan op deze telefoon'); el.disabled = false; el.textContent = '📥 Alle boeken op deze telefoon bewaren'; render(); })();
+      (async () => { let ok = true; for (const b of todo) if (!(ok = await keep(b))) break; if (ok) toast('Alle boeken staan op dit toestel'); el.disabled = false; el.textContent = '📥 Alle boeken op dit toestel bewaren'; render(); })();
       return;
     }
     if (a === 'all') {
@@ -527,7 +529,7 @@ export function mountVoorlezen(ctx) {
     }
     const b = bookOf(el.closest('.vl-book')?.dataset.id); if (!b) return;
     if (a === 'play') playBook(b);
-    if (a === 'open') openBook(b);
+    if (a === 'open') { if (kid) playBook(b); else openBook(b); }
   });
 
   return { render, refresh: () => { document.querySelector('.vl-sheet')?._draw?.(); } };
