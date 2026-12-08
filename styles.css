@@ -1092,7 +1092,9 @@ body.lu.vl-playing main{padding-bottom:calc(200px + env(safe-area-inset-bottom))
 /* Co-ouderschap: overdracht inspreken */
 .co-ov p{margin:4px 0 10px;font-size:14px}
 .co-ovnew{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;font-size:16px;font-weight:700;background:var(--terra);border-color:var(--terra);color:#fff;border-radius:12px}
-.co-ovitem{display:block;width:100%;text-align:left;margin-top:8px;padding:8px 12px;border:0;border-left:5px solid var(--co);background:var(--bg);color:inherit;border-radius:8px;font:inherit;cursor:pointer}
+.co-ovitem{margin-top:8px;border-left:5px solid var(--co);background:var(--bg);border-radius:8px;overflow:hidden}
+.co-ovtext{display:block;width:100%;text-align:left;padding:8px 12px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;min-height:44px}
+.co-ovplay{padding:0 12px 10px}.co-ovplay .btn{min-height:44px;width:100%;font-weight:600}.co-ovplay audio,.co-memo audio{width:100%}
 .co-ovitem small{display:block;color:var(--mut);font-size:12px;margin-bottom:2px}
 .co-ovitem span{display:block;white-space:pre-wrap;font-size:15px}
 .co-ov .linkbtn{margin-top:8px;background:none;border:0;color:var(--blue);font:inherit;font-weight:600;min-height:44px;padding:0;cursor:pointer}
@@ -1106,3 +1108,11 @@ body.lu.vl-playing main{padding-bottom:calc(200px + env(safe-area-inset-bottom))
 .co-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .co-tools .btn{min-height:44px;font-size:15px;font-weight:600}
 .co-tools [data-t="undo"]{grid-column:1/-1}
+.co-memobox{margin:0 0 12px}
+.co-recbtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;font-size:16px;font-weight:700;border-radius:12px}
+.co-recording{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:12px;font-size:15px}
+.co-dot{width:12px;height:12px;border-radius:50%;background:var(--terra);animation:co-pulse 1s ease-in-out infinite}
+.co-recstop{width:100%;min-height:52px;margin-top:8px;font-size:16px;font-weight:700;background:var(--terra);border-color:var(--terra);color:#fff;border-radius:12px}
+.co-memo{background:var(--card);border-radius:12px;padding:10px 12px}
+.co-memo>.btn{width:100%;min-height:44px;margin:6px 0 0}
+.co-memo audio{margin-top:6px}

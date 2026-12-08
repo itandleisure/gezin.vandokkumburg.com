@@ -9,6 +9,7 @@
 // Gedeeld met het gezin. Afspraken zelf staan in Apple Agenda; dit is alleen wie de kinderen heeft.
 
 import { SUPABASE_URL } from './config.js';
+import { audioType } from './voorlezen.js';
 
 export const PARENTS = { frans: 'Frans', samantha: 'Samantha' };
 export const START = '2026-12-04';          // eerste dag van het schema (vrijdag 14:00 overdracht)
@@ -123,6 +124,67 @@ export function micButton(ta, toast) {
   return stop;
 }
 
+// Spraakbericht bij een overdracht: opnemen met MediaRecorder (iPhone: audio/mp4), terugluisteren, opnieuw of weghalen.
+// Het geluid gaat bij Opslaan naar de private bucket 'overdracht'; tonen via een tijdelijke link.
+const OV_BUCKET = 'overdracht';
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+function pickMime() {
+  if (typeof MediaRecorder === 'undefined') return null;
+  for (const m of ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm']) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch {} }
+  return '';
+}
+export function voiceMemo(box, { toast, existing = null, beforeStart = () => {} }) {
+  // state: blob = nieuwe opname, keepOld = bestaande opname houden
+  const st = { blob: null, secs: 0, keepOld: !!existing, url: null };
+  let mr = null, stream = null, tick = null, lock = null;
+  const draw = () => {
+    if (mr) {
+      box.innerHTML = `<div class="co-recording"><i class="co-dot"></i><b class="co-rtime">${mmss(st.secs)}</b><span>Spraakbericht wordt opgenomen…</span></div>
+        <button type="button" class="btn co-recstop" data-m="stop">⏹ Klaar met opnemen</button>`;
+    } else if (st.blob || (st.keepOld && existing)) {
+      box.innerHTML = `<div class="co-memo"><b>🔊 Spraakbericht${st.blob ? ` (${mmss(st.secs)})` : existing.dur ? ` (${mmss(existing.dur)})` : ''}</b>
+        ${st.blob ? `<audio controls src="${st.url}"></audio>` : `<button type="button" class="btn" data-m="play">▶︎ Afspelen</button>`}
+        <div class="co-tools"><button type="button" class="btn" data-m="rec">🔴 Opnieuw</button><button type="button" class="btn" data-m="drop">🗑 Weghalen</button></div></div>`;
+    } else {
+      box.innerHTML = `<button type="button" class="btn co-recbtn" data-m="rec">🔴 Spraakbericht opnemen</button>
+        <small class="co-mictip">Dan kan de ander het ook gewoon beluisteren. Tekst erbij is handig, maar hoeft niet.</small>`;
+    }
+  };
+  const stopTracks = async () => { clearInterval(tick); stream?.getTracks().forEach(t => t.stop()); stream = null; try { await lock?.release(); } catch {} lock = null; };
+  async function start() {
+    const mime = pickMime();
+    if (mime === null || !navigator.mediaDevices?.getUserMedia) { toast('Opnemen kan hier niet'); return; }
+    beforeStart();
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, autoGainControl: true } }); }
+    catch { toast('Geen toegang tot de microfoon. Zet die aan via Instellingen › Safari › Microfoon.'); return; }
+    const chunks = [];
+    mr = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 48000 });
+    st.secs = 0;
+    try { lock = await navigator.wakeLock?.request('screen'); } catch {}
+    mr.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
+    mr.onstop = async () => {
+      const type = (mr.mimeType || mime || 'audio/mp4').split(';')[0];
+      mr = null; await stopTracks();
+      const blob = new Blob(chunks, { type });
+      if (!blob.size || st.secs < 1) { toast('Er is niets opgenomen'); draw(); return; }
+      if (st.url) URL.revokeObjectURL(st.url);
+      st.blob = blob; st.url = URL.createObjectURL(blob); st.keepOld = false; draw();
+    };
+    mr.start(1000); draw();
+    tick = setInterval(() => { st.secs++; const t = box.querySelector('.co-rtime'); if (t) t.textContent = mmss(st.secs); if (st.secs >= 600) stop(); }, 1000);
+  }
+  function stop() { if (mr && mr.state !== 'inactive') mr.stop(); }
+  box.onclick = async e => {
+    const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return;
+    if (m === 'rec') start();
+    if (m === 'stop') stop();
+    if (m === 'drop') { if (st.url) URL.revokeObjectURL(st.url); st.blob = null; st.url = null; st.keepOld = false; draw(); }
+    if (m === 'play' && existing) { const u = await existing.url(); if (u) { e.target.outerHTML = `<audio controls autoplay src="${u}"></audio>`; } else toast('Afspelen lukt nu niet'); }
+  };
+  draw();
+  return { state: st, stop, busy: () => !!mr, cancel: () => { if (mr) { mr.onstop = null; try { mr.stop(); } catch {} mr = null; } stopTracks(); } };
+}
+
 // ctx: { root, sb, esc, run, toast, openDialog, load, getItems, isMissing, getOverdracht, ovMissing }
 export function mountCoouder(ctx) {
   const { root, sb, esc, run, toast } = ctx;
@@ -198,11 +260,12 @@ export function mountCoouder(ctx) {
     const items = (ctx.getOverdracht?.() || []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
     const show = ovAll ? items : items.slice(0, 3);
     ov.innerHTML = `<div class="co-why co-ov"><b>📝 Overdracht</b>
-      <p>Wat speelt er, wat is er gebeurd? Spreek het in voor de ander, het wordt meteen tekst.</p>
+      <p>Wat speelt er, wat is er gebeurd? Spreek het in voor de ander: als tekst, als spraakbericht of allebei.</p>
       <button class="btn co-ovnew" data-act="ov-new">🎙️ Overdracht inspreken</button>
       ${ctx.ovMissing?.() ? '<p class="empty">Overdrachten kunnen nog niet bewaard worden: de tabel staat nog niet in de database.</p>' : ''}
-      ${show.map(o => `<button class="co-ovitem ${o.author === 'frans' ? 'co-f' : 'co-s'}" data-act="ov-edit" data-id="${esc(o.id)}">
-        <small><b>${esc(PARENTS[o.author] || '')}</b> · ${esc(when(o))}</small><span>${esc(o.body)}</span></button>`).join('')}
+      ${show.map(o => `<div class="co-ovitem ${o.author === 'frans' ? 'co-f' : 'co-s'}">
+        <button class="co-ovtext" data-act="ov-edit" data-id="${esc(o.id)}"><small><b>${esc(PARENTS[o.author] || '')}</b> · ${esc(when(o))}</small>${o.body ? `<span>${esc(o.body)}</span>` : ''}</button>
+        ${o.audio ? `<div class="co-ovplay"><button class="btn" data-act="ov-play" data-id="${esc(o.id)}">▶︎ Beluister${o.audio_dur ? ` (${mmss(o.audio_dur)})` : ''}</button></div>` : ''}</div>`).join('')}
       ${items.length > 3 ? `<button class="linkbtn" data-act="ov-all">${ovAll ? 'Minder tonen' : `Alle overdrachten (${items.length})`}</button>` : ''}</div>`;
   }
   function editOv(o = {}) {
@@ -210,7 +273,8 @@ export function mountCoouder(ctx) {
     const rows = ctx.isMissing() ? [] : ctx.getItems(), t0 = today();
     // Standaard: wie de kinderen vanochtend had (op een wisseldag is dat wie ze afgeeft)
     const def = o.author || morning(t0, rows) || who(t0, rows) || 'frans';
-    let stopMic = () => {};
+    let stopMic = () => {}, memo = null;
+    const signed = async path => { const { data } = await sb.storage.from(OV_BUCKET).createSignedUrl(path, 600).catch(() => ({})); return data?.signedUrl || null; };
     ctx.openDialog({
       title: o.id ? 'Overdracht' : 'Nieuwe overdracht',
       fields: [
@@ -219,21 +283,36 @@ export function mountCoouder(ctx) {
       ],
       onSave: async v => {
         stopMic();
-        const body = (v.body || '').slice(0, 4000);
-        if (!body) { toast('Spreek eerst iets in of typ een paar woorden'); return false; }
+        if (memo?.busy()) { toast('Tik eerst op Klaar met opnemen'); return false; }
+        const ms = memo?.state || {}, body = (v.body || '').slice(0, 4000);
+        if (!body && !ms.blob && !(ms.keepOld && o.audio)) { toast('Spreek eerst iets in of typ een paar woorden'); return false; }
         const author = Object.keys(PARENTS).find(k => PARENTS[k] === v.author) || def;
         const row = { author, body, updated_at: new Date().toISOString() };
+        // Nieuwe opname eerst uploaden; de oude pas weghalen als alles gelukt is
+        if (ms.blob) {
+          const at = audioType(ms.blob) || { type: 'audio/mp4', ext: 'm4a' };
+          const path = `${crypto.randomUUID()}.${at.ext}`;
+          const { error } = await sb.storage.from(OV_BUCKET).upload(path, ms.blob, { contentType: at.type });
+          if (error) { toast('Spraakbericht opslaan mislukt: ' + error.message); return false; }
+          row.audio = path; row.audio_dur = ms.secs;
+        } else if (!ms.keepOld && o.audio) { row.audio = null; row.audio_dur = null; }
         const ok = await run(o.id ? sb.from('coouder_overdracht').update(row).eq('id', o.id) : sb.from('coouder_overdracht').insert(row), 'Overdracht bewaard');
-        if (ok) { await ctx.load('coouder_overdracht'); render(); }
+        if (!ok) { if (row.audio) sb.storage.from(OV_BUCKET).remove([row.audio]); return ok; }
+        if (o.audio && row.audio !== undefined && row.audio !== o.audio) sb.storage.from(OV_BUCKET).remove([o.audio]);
+        await ctx.load('coouder_overdracht'); render();
         return ok;
       },
-      onDelete: o.id ? async () => { stopMic(); if (await run(sb.from('coouder_overdracht').delete().eq('id', o.id), 'Verwijderd')) { await ctx.load('coouder_overdracht'); render(); } } : null
+      onDelete: o.id ? async () => { stopMic(); memo?.cancel(); if (await run(sb.from('coouder_overdracht').delete().eq('id', o.id), 'Verwijderd')) { if (o.audio) sb.storage.from(OV_BUCKET).remove([o.audio]); await ctx.load('coouder_overdracht'); render(); } } : null
     });
     const ta = document.querySelector('#f-body');
     if (ta) {
       ta.rows = 8; ta.placeholder = 'Bijv. Zoë sliep slecht, heeft morgen gym. Sven moet zijn leesboek nog afmaken.';
       stopMic = micButton(ta, toast);
-      ta.closest('dialog')?.addEventListener('close', () => stopMic(), { once: true });
+      // Spraakbericht onder de tekst; opnemen zet het inspreken-als-tekst stil (één microfoon tegelijk)
+      const box = document.createElement('div'); box.className = 'co-memobox';
+      ta.parentElement.parentElement.querySelector('.co-mic')?.insertAdjacentElement('afterend', box) || ta.insertAdjacentElement('afterend', box);
+      memo = voiceMemo(box, { toast, beforeStart: () => stopMic(), existing: o.audio ? { dur: o.audio_dur, url: () => signed(o.audio) } : null });
+      ta.closest('dialog')?.addEventListener('close', () => { stopMic(); memo?.cancel(); }, { once: true });
     }
   }
 
@@ -283,6 +362,15 @@ export function mountCoouder(ctx) {
       month = m; render(); return;
     }
     if (act === 'ov-new') { editOv(); return; }
+    if (act === 'ov-play') {
+      const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (!o?.audio) return;
+      el.disabled = true;
+      sb.storage.from(OV_BUCKET).createSignedUrl(o.audio, 600).then(({ data }) => {
+        if (!data?.signedUrl) { el.disabled = false; toast('Afspelen lukt nu niet'); return; }
+        el.parentElement.innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}"></audio>`;
+      }).catch(() => { el.disabled = false; toast('Afspelen lukt nu niet'); });
+      return;
+    }
     if (act === 'ov-edit') { const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (o) editOv(o); return; }
     if (act === 'ov-all') { ovAll = !ovAll; render(); return; }
     if (act === 'var') { variant = +el.dataset.i; render(); return; }
