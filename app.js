@@ -190,6 +190,10 @@ function route() {
   const tab = document.querySelector(`.tabs a[data-v="${v}"]`) ? v : inMeer(v) ? 'meer' : v;
   document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.v === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('#viewTitle').textContent = VIEWS[v];
+  // Terugknop linksboven: elk onderdeel gaat terug naar het Gezin-overzicht (Vaste lasten naar Financieel)
+  const back = $('#backBtn'); back.hidden = v === 'meer';
+  back.href = v === 'lasten' ? '#financieel' : '#meer';
+  back.setAttribute('aria-label', v === 'lasten' ? 'Terug naar Financieel' : 'Terug naar het overzicht van Gezin');
   render(v); window.scrollTo(0, 0);
   if (v === 'zoeken') zoeken.focus();
   // Vanuit Zoeken: na het wisselen van scherm het gezochte item openen of aanwijzen
