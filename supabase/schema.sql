@@ -665,6 +665,24 @@ do $$ begin
 exception when duplicate_object then null;
 end $$;
 
+-- Co-ouderschap: spraakbericht bij een overdracht (versie 118). Tekst mag dan leeg zijn.
+alter table public.coouder_overdracht add column if not exists audio text;      -- pad in bucket 'overdracht', bijv. <uuid>.m4a
+alter table public.coouder_overdracht add column if not exists audio_dur int;   -- lengte in seconden
+alter table public.coouder_overdracht drop constraint if exists coouder_overdracht_body_check;
+alter table public.coouder_overdracht add constraint coouder_overdracht_body_check check (length(body) <= 4000);
+alter table public.coouder_overdracht drop constraint if exists coouder_overdracht_iets_check;
+alter table public.coouder_overdracht add constraint coouder_overdracht_iets_check check (length(body) >= 1 or audio is not null);
+-- Private bucket voor de spraakberichten (max 20 MB, alleen geluid), alleen met het vinkje Gezin
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('overdracht', 'overdracht', false, 20971520, array['audio/mp4', 'audio/aac', 'audio/mpeg', 'audio/webm', 'audio/ogg', 'audio/wav'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "overdracht: gezin lezen" on storage.objects;
+create policy "overdracht: gezin lezen" on storage.objects for select to authenticated using (bucket_id = 'overdracht' and (select public.mag_app('gezin')));
+drop policy if exists "overdracht: gezin schrijven" on storage.objects;
+create policy "overdracht: gezin schrijven" on storage.objects for insert to authenticated with check (bucket_id = 'overdracht' and (select public.mag_app('gezin')));
+drop policy if exists "overdracht: gezin verwijderen" on storage.objects;
+create policy "overdracht: gezin verwijderen" on storage.objects for delete to authenticated using (bucket_id = 'overdracht' and (select public.mag_app('gezin')));
+
 -- ---------- Voorlezen: zelf ingesproken boeken voor de kinderen ----------
 -- Per boek een titel, wie het voorleest, een foto van de kaft en één of meer opnames (stukjes/hoofdstukken) in `parts`.
 -- Kaft en geluid staan in de private bucket 'voorlezen' onder <boek-id>/. Gedeeld met het gezin; tonen en afspelen via tijdelijke links.
