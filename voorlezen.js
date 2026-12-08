@@ -147,7 +147,7 @@ export function mountVoorlezen(ctx) {
   function render() {
     if (ctx.isMissing()) { shelf.innerHTML = '<p class="empty">Voorlezen staat nog niet in de database. Zodra die is klaargezet, kun je hier boeken inspreken.</p>'; return; }
     const list = kid ? books().filter(b => (b.parts || []).length) : books();
-    if (!list.length) { shelf.innerHTML = (kid ? '<p class="empty">Er staan nog geen luisterboeken klaar. Vraag papa of mama om er een in te spreken!</p>' : '<p class="empty">Nog geen boeken. Tik op "Boek toevoegen", maak een foto van de kaft en lees het voor. Daarna kunnen de kinderen hier op de kaft tikken en luisteren. Zij vinden ze ook in de tegel Luisterboeken op de familiepagina.</p>'); return; }
+    if (!list.length) { shelf.innerHTML = (kid ? '<p class="empty">Er staan nog geen luisterboeken klaar. Vraag papa of mama om er een in te spreken!</p>' : '<p class="empty">Nog geen boeken. Tik op "Boek toevoegen", maak een foto van de kaft en lees het voor. De kinderen vinden ze daarna in de tegel Luisterboeken op de familiepagina.</p>'); return; }
     const pl = getPlace();
     shelf.innerHTML = list.map(b => {
       const n = (b.parts || []).length, playing = cur && cur.bookId === b.id;
@@ -312,9 +312,10 @@ export function mountVoorlezen(ctx) {
     ctx.openDialog({
       title: b.id ? 'Boek wijzigen' : 'Nieuw voorleesboek',
       fields: [
-        { name: 'title', label: 'Titel van het boek', value: b.title, required: true },
+        ...(b.id ? [] : [{ name: 'audio', label: '1. Het ingesproken boek (geluidsbestand, bijv. uit Dictafoon). Liever in de app opnemen? Laat dit leeg, dat kan na het opslaan.', type: 'file', accept: 'audio/*,.m4a,.mp3,.aac,.wav' }]),
+        { name: 'title', label: b.id ? 'Titel van het boek' : '2. Titel van het boek', value: b.title, required: true },
         { name: 'reader', label: 'Wie leest voor?', value: b.reader, list: readers },
-        { name: 'cover', label: b.cover ? 'Nieuwe foto van de kaft (optioneel)' : 'Foto van de kaft', type: 'file', accept: 'image/*' }
+        { name: 'cover', label: b.cover ? 'Nieuwe foto van de kaft (optioneel)' : '3. Foto van de kaft', type: 'file', accept: 'image/*' }
       ],
       onSave: async v => {
         if (!v.title) { toast('Vul de titel in'); return false; }
@@ -331,6 +332,7 @@ export function mountVoorlezen(ctx) {
         if (!ok) { if (added) await sb.storage.from(BUCKET).remove([added]); return false; }
         if (added && b.cover) { const was = local.has(b.cover); await sb.storage.from(BUCKET).remove([b.cover]); await forget([b.cover]); if (was) { await idbPut(added, await shrink(v.cover)).catch(() => {}); local.add(added); } }
         await ctx.load('read_books'); render();
+        if (!b.id && v.audio) await addAudio(bookOf(id), v.audio, String(v.audio.name || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || 'Stukje 1');
         if (!b.id) setTimeout(() => openBook(bookOf(id)), 50);
         else after?.();
         return true;
