@@ -33,9 +33,7 @@ export const SOURCES = [
   { key: 'documenten', n: 'Documenten', view: 'documenten', get: d => d.documents || [],
     text: x => [x.title, x.kind, x.person, x.doc_number, x.note].join(' '), title: x => x.title, sub: x => [x.kind, x.person].filter(Boolean).join(' · ') },
   { key: 'lasten', n: 'Vaste lasten', view: 'lasten', get: d => d.expenses,
-    text: x => [x.title, x.cat, x.note].join(' '), title: x => x.title, sub: x => [x.cat, x.note].filter(Boolean).join(' · ') },
-  { key: 'voorlezen', n: 'Voorlezen', view: 'voorlezen', get: d => d.read_books || [],
-    text: x => [x.title, x.reader, ...(x.parts || []).map(p => p.name)].join(' '), title: x => x.title, sub: x => x.reader ? 'Voorgelezen door ' + x.reader : 'Voorleesboek' }
+    text: x => [x.title, x.cat, x.note].join(' '), title: x => x.title, sub: x => [x.cat, x.note].filter(Boolean).join(' · ') }
 ];
 
 // Zoek in alle onderdelen; geeft [{ src, hits, total }] zonder lege groepen

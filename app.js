@@ -13,7 +13,6 @@ import { mountKlussen } from './klussen.js';
 import { mountUitjes } from './uitjes.js';
 import { mountBonnetjes } from './bonnetjes.js';
 import { mountDocumenten } from './documenten.js';
-import { mountVoorlezen } from './voorlezen.js';
 import { familyMembers } from './financieel.js';
 import { registerSW, pushState, enablePush, disablePush, testPush } from './push.js';
 import { bereikbaar, bekendeGebruiker, bewaar, lees, netwerkFout } from './offline.js';
@@ -58,7 +57,6 @@ let receiptsMissing = false;
 let docsMissing = false;
 let lastenMissing = false;
 let coMissing = false, ovMissing = false;
-let readMissing = false;
 // Financieel: tabellen fin_*; ontbreekt fin_sources, dan een rustige melding
 const FIN = ['fin_sources', 'fin_mortgage', 'fin_snapshots', 'fin_settings', 'fin_todos'];
 let finMissing = false;
@@ -68,8 +66,8 @@ function taskBadge() {
   const n = dueCount(S.tasks);
   for (const b of [$('#taskBadge'), $('#taskBadgeTile')]) if (b) { b.textContent = n; b.hidden = !n; }
 }
-const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], coouder_overdracht: [], read_books: [] };
-const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', coouder_overdracht: 'created_at', read_books: 'position' };
+const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], coouder_overdracht: [] };
+const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', coouder_overdracht: 'created_at' };
 
 // Offline: zonder internet gestart (of verbinding weg). Dan de laatst bewaarde gegevens van dit toestel.
 let offline = false;
@@ -100,9 +98,7 @@ async function load(t) {
   // Co-ouderschap: zonder tabel werkt het ritme gewoon, alleen aanpassingen niet
   if (t === 'coouder_dagen') coMissing = !!error;
   if (t === 'coouder_overdracht') ovMissing = !!error;
-  // Voorlezen: idem, tot de tabel read_books bestaat
-  if (t === 'read_books') readMissing = !!error;
-  if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'coouder_overdracht' && t !== 'read_books' && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
+  if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'coouder_overdracht' && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
   S[t] = data || [];
   bewaar(userId, t, S[t]);
   if (t === 'tasks') taskBadge();
@@ -171,7 +167,7 @@ window.addEventListener('online', async () => {
 });
 
 // ---------- Navigatie ----------
-const VIEWS = { cadeaus: 'Cadeaus', notities: 'Notities', nummers: 'Belangrijke nummers', taken: 'Terugkerende taken', kijken: 'Kijken', dagvragen: 'Dagvragen', weer: 'Weersvoorspelling', bonnetjes: 'Bonnetjes en garantie', documenten: 'Documenten', lasten: 'Vaste lasten', financieel: 'Financieel', klussen: 'Klussen in huis', uitjes: 'Uitjes in de buurt', coouder: 'Co-ouderschap', voorlezen: 'Voorlezen', meer: 'Gezin', zoeken: 'Zoeken' };
+const VIEWS = { cadeaus: 'Cadeaus', notities: 'Notities', nummers: 'Belangrijke nummers', taken: 'Terugkerende taken', kijken: 'Kijken', dagvragen: 'Dagvragen', weer: 'Weersvoorspelling', bonnetjes: 'Bonnetjes en garantie', documenten: 'Documenten', lasten: 'Vaste lasten', financieel: 'Financieel', klussen: 'Klussen in huis', uitjes: 'Uitjes in de buurt', coouder: 'Co-ouderschap', meer: 'Gezin', zoeken: 'Zoeken' };
 // Onderdelen die onder de knop Meer staan (de tegels in #view-meer, of een subtegel van Financieel zoals Vaste lasten); dan licht Meer op in de tabbalk
 const inMeer = v => v === 'lasten' || !!document.querySelector(`#view-meer a[data-v="${v}"]`);
 let lastView = '';
@@ -179,7 +175,9 @@ let lastView = '';
 // Oude links en pushmeldingen (url '/#gezond') gaan daarheen door.
 const NAAR_ETEN = { menu: 'menu', gezond: 'gezond', boodschappen: 'boodschappen', recepten: 'recepten', sporten: 'sporten', kettlebell: 'sporten' };
 // Uitjes is sinds versie 101 de eigen tegel Uitjeskaart op de familiepagina (map uitjeskaart/ in de familie-repo)
-function naarEten() { const h = location.hash.slice(1); if (h in NAAR_ETEN) { location.replace('../eten/#' + NAAR_ETEN[h]); return true; } if (h === 'uitjes') { location.replace('../uitjeskaart/'); return true; } return false; }
+function naarEten() { const h = location.hash.slice(1); if (h in NAAR_ETEN) { location.replace('../eten/#' + NAAR_ETEN[h]); return true; } if (h === 'uitjes') { location.replace('../uitjeskaart/'); return true; }
+  // Voorlezen is sinds versie 114 "Luisterboeken beheren" (knop in Beheer op de familiepagina)
+  if (h === 'voorlezen') { location.replace('luisteren/#beheer'); return true; } return false; }
 naarEten();
 window.addEventListener('hashchange', naarEten);
 const current = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'meer');
@@ -205,12 +203,12 @@ function render(v = current()) {
   const list = $('#view-' + v);
   const a = document.activeElement;
   if (a && list.contains(a) && a.closest('.list') && /INPUT|TEXTAREA/.test(a.tagName)) { pending = true; return; }
-  ({ cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), bonnetjes: () => bonnetjes.render(), documenten: () => documenten.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), coouder: () => coouder.render(), voorlezen: () => voorlezen.render(), zoeken: () => zoeken.render(), meer: () => { weer?.home(); renderPush(); } })[v]();
+  ({ cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), bonnetjes: () => bonnetjes.render(), documenten: () => documenten.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), coouder: () => coouder.render(), zoeken: () => zoeken.render(), meer: () => { weer?.home(); renderPush(); } })[v]();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) { pending = false; render(); } }, 50));
 
 // ---------- Start ----------
-let taken, kijken, dagvragen, weer, bonnetjes, documenten, lasten, financieel, klussen, uitjes, coouder, voorlezen, zoeken;
+let taken, kijken, dagvragen, weer, bonnetjes, documenten, lasten, financieel, klussen, uitjes, coouder, zoeken;
 // Volgorde van de tegels op Overzicht: per toestel in localStorage (lijst met data-v), pijltjes zoals bij Cadeaus.
 const TILE_KEY = 'gezin-tegels';
 function applyTileOrder() {
@@ -265,11 +263,10 @@ async function start() {
   weer = mountWeer({ root: $('#weerRoot'), homeRoot: $('#weerHome'), esc, sb, run, load, getPrefs: () => S.weer_prefs.find(r => r.owner === userId), isMissing: () => weerMissing, userId: () => userId, onSummary: t => { const s = $('#weerTile small'); if (s) s.textContent = t; } });
   zoeken = mountZoeken({ root: $('#zoekenRoot'), esc, open: openItem,
     data: () => ({ notes: S.notes, contacts: S.contacts, gift_lists: S.gift_lists, gift_items: S.gift_items,
-      house_jobs: S.house_jobs, outings: S.outings, receipts: S.receipts, documents: S.documents, expenses: S.expenses, read_books: S.read_books }) });
+      house_jobs: S.house_jobs, outings: S.outings, receipts: S.receipts, documents: S.documents, expenses: S.expenses }) });
   financieel = mountFinancieel({ root: $('#financieelRoot'), sb, esc, run, toast, openDialog, load, isMissing: () => finMissing,
     get: () => ({ sources: S.fin_sources, mortgage: S.fin_mortgage, snapshots: S.fin_snapshots, settings: S.fin_settings, todos: S.fin_todos }) });
   coouder = mountCoouder({ root: $('#coouderRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.coouder_dagen, isMissing: () => coMissing, getOverdracht: () => S.coouder_overdracht, ovMissing: () => ovMissing });
-  voorlezen = mountVoorlezen({ root: $('#voorlezenRoot'), sb, esc, run, toast, openDialog, load, getBooks: () => S.read_books, isMissing: () => readMissing });
   lasten = mountLasten({ root: $('#lastenRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.expenses, isMissing: () => lastenMissing });
   mountTileOrder();
   registerSW();
@@ -281,7 +278,7 @@ async function start() {
   sb.channel('gezin').on('postgres_changes', { event: '*', schema: 'public' }, p => {
     const t = p.table; if (!(t in S)) return;
     clearTimeout(timers[t]);
-    timers[t] = setTimeout(async () => { await load(t); render(); if (t === 'read_books') voorlezen.refresh(); }, 250);
+    timers[t] = setTimeout(async () => { await load(t); render(); }, 250);
   }).subscribe();
   // Bijwerken als de app weer naar voren komt (telefoon uit slaapstand)
   document.addEventListener('visibilitychange', async () => {
@@ -300,7 +297,7 @@ function openItem(view, item, q) {
   revealNext = { view, item, q };
   location.hash = view;
 }
-const OPEN_DIALOG = ['notities', 'klussen', 'bonnetjes', 'lasten', 'documenten', 'voorlezen'];
+const OPEN_DIALOG = ['notities', 'klussen', 'bonnetjes', 'lasten', 'documenten'];
 function reveal({ view, item, q }) {
   const sec = $('#view-' + view);
   // Zoekveld van dat scherm: leeg bij één item (zodat het zichtbaar is), gevuld bij "Nog x in …"

@@ -1096,3 +1096,5 @@ body.lu.vl-playing main{padding-bottom:calc(200px + env(safe-area-inset-bottom))
 .co-micbtn.on{background:var(--terra);border-color:var(--terra);animation:co-pulse 1.2s ease-in-out infinite}
 @keyframes co-pulse{50%{opacity:.75}}
 .co-mictip{display:block;margin-top:6px;color:var(--mut);font-size:13px}
+
+.lu-uitleg{font-size:14px;margin:0 0 14px}

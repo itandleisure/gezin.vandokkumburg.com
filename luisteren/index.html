@@ -23,7 +23,19 @@
   </div>
 </header>
 <p class="offline-bar" id="offlineBar" role="status" hidden>Geen internet · je kunt luisteren naar de boeken die bewaard zijn.</p>
-<main><div id="luRoot"><p class="empty">Even laden…</p></div></main>
+<main><p class="mut lu-uitleg" id="luUitleg" hidden>Tik op <b>+ Boek toevoegen</b>: kies het ingesproken boek (of neem het daarna in de app op), vul de titel in en maak een foto van de kaft. Met het potloodje bij een boek voeg je stukjes toe, wijzig je de kaft of de volgorde. De kinderen luisteren via de tegel Luisterboeken.</p><div id="luRoot"><p class="empty">Even laden…</p></div></main>
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <h2 id="dlgTitle"></h2>
+    <div id="dlgFields"></div>
+    <div class="dlg-actions">
+      <button class="btn danger" type="button" id="dlgDelete" hidden>Verwijderen</button>
+      <span></span>
+      <button class="btn" value="cancel" type="button" id="dlgCancel">Annuleren</button>
+      <button class="btn primary" value="save" type="submit">Opslaan</button>
+    </div>
+  </form>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script type="module" src="luisteren.js"></script>
 </body>
