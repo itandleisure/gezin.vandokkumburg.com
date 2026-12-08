@@ -76,12 +76,13 @@ const kgf = (n: number) => n.toLocaleString('nl-NL', { minimumFractionDigits: 1,
 const addDays = (s: string, n: number) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 async function weekMsg(owner: string, day: string, dow: number) {
   const mon = addDays(day, -dow), prevMon = addDays(mon, -7), sun = addDays(mon, 6);
-  const [{ data: w }, { data: sp }, { data: hd }, { data: st }] = await Promise.all([
+  const [{ data: w }, { data: spAll }, { data: hd }, { data: st }] = await Promise.all([
     db.from('weight_log').select('day, kg').eq('owner', owner).gte('day', prevMon).lte('day', sun),
     db.from('sport_log').select('day, kind, minutes').eq('owner', owner).gte('day', mon).lte('day', sun),
     db.from('health_day').select('day, water, sleep, waist_cm').eq('owner', owner).gte('day', addDays(mon, -56)).lte('day', sun),
     db.from('health_settings').select('goal_kg, water_goal').eq('owner', owner).maybeSingle()
   ]);
+  const sp = (spAll || []).filter(r => r.kind !== 'niets');   // "Niets extra" (alleen huis, tuin en keuken) telt niet als bewogen
   const avg = (l: { kg: number }[]) => l.length ? l.reduce((a, r) => a + Number(r.kg), 0) / l.length : null;
   const cur = avg((w || []).filter(r => r.day >= mon)), prev = avg((w || []).filter(r => r.day < mon));
   const days = new Set((sp || []).map(r => r.day)).size, padel = (sp || []).filter(r => r.kind === 'padel').length;
@@ -552,10 +553,12 @@ async function run() {
     ]);
     const sent = new Set((log || []).map(r => r.kind)), kinds = (sp || []).map(r => r.kind);
     let kind = '';
+    // "Niets extra" afgevinkt in Eten: geen padel-, wandel- of beweegseintje meer vandaag
+    const niets = kinds.includes('niets');
     if (dow === 6 && hour >= 19 && hour < 21 && !sent.has('week')) kind = 'week';
     else if (hour >= 7 && hour < 12 && !(w || []).length) kind = 'wegen';
-    else if ((dow === 0 || dow === 2) && hour >= 12 && hour < 17 && padelPauze(day)) { if (!kinds.includes('wandelen') && !kinds.includes('padel')) kind = 'wandel'; }
-    else if ((dow === 0 || dow === 2) && hour >= 12 && hour < 17 && !kinds.includes('padel')) kind = 'padel';
+    else if ((dow === 0 || dow === 2) && hour >= 12 && hour < 17 && padelPauze(day)) { if (!niets && !kinds.includes('wandelen') && !kinds.includes('padel')) kind = 'wandel'; }
+    else if ((dow === 0 || dow === 2) && hour >= 12 && hour < 17 && !kinds.includes('padel')) { if (!niets) kind = 'padel'; }
     else if (hour >= 17 && hour < 21 && !kinds.length) kind = 'bewegen';
     if (!kind || sent.has(kind)) continue;
     const { error } = await db.from('push_log').insert({ owner, day, kind });

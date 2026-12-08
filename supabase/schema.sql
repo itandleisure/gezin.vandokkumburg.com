@@ -171,7 +171,7 @@ create table if not exists public.weight_log (
 create table if not exists public.sport_log (
   owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
   day date not null,
-  kind text not null,                   -- 'padel', 'kracht', 'wandelen', 'hardlopen'
+  kind text not null,                   -- 'padel', 'kracht', 'wandelen', 'hardlopen' (oud: 'fietsen'), of 'niets' = niets extra gedaan
   created_at timestamptz default now(),
   primary key (owner, day, kind)
 );
