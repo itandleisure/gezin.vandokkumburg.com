@@ -1072,3 +1072,14 @@ body.vl-playing .vl-s-card{padding-bottom:calc(240px + env(safe-area-inset-botto
 .vl-keep{display:grid;gap:6px;margin-top:16px;padding:12px;border-radius:14px;background:var(--okbg)}
 .vl-keep .btn{min-height:48px}
 .vl-keepall{display:grid;gap:6px;margin-top:18px;text-align:center}
+
+/* ---------- Luisterboeken (kinderpagina, luisteren/) ---------- */
+.vl-top.kid{grid-template-columns:1fr}
+.vl-top.kid .btn{min-height:60px;font-size:19px}
+body.lu .top h1{font-size:22px}
+body.lu .vl-info b{font-size:18px}
+body.lu .vl-playicon{width:64px;height:64px}
+body.lu .vl-playicon svg{width:32px;height:32px}
+body.lu .vl-player{bottom:calc(12px + env(safe-area-inset-bottom))}
+body.lu main{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+body.lu.vl-playing main{padding-bottom:calc(200px + env(safe-area-inset-bottom))}

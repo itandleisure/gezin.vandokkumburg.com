@@ -678,3 +678,24 @@ drop policy if exists "voorlezen: gezin wijzigen" on storage.objects;
 create policy "voorlezen: gezin wijzigen" on storage.objects for update to authenticated using (bucket_id = 'voorlezen' and (select public.mag_app('gezin'))) with check (bucket_id = 'voorlezen' and (select public.mag_app('gezin')));
 drop policy if exists "voorlezen: gezin verwijderen" on storage.objects;
 create policy "voorlezen: gezin verwijderen" on storage.objects for delete to authenticated using (bucket_id = 'voorlezen' and (select public.mag_app('gezin')));
+
+-- ---------- Luisterboeken: de kinderen mogen voorleesboeken beluisteren (app 'luisteren') ----------
+-- Lezen mag met het vinkje Gezin óf Luisterboeken; opnemen, wijzigen en verwijderen alleen met Gezin.
+drop policy if exists "alleen gezin" on public.read_books;
+drop policy if exists "gezin of luisteren lezen" on public.read_books;
+create policy "gezin of luisteren lezen" on public.read_books for select to authenticated using ((select public.mag_app('gezin')) or (select public.mag_app('luisteren')));
+drop policy if exists "gezin toevoegen" on public.read_books;
+create policy "gezin toevoegen" on public.read_books for insert to authenticated with check ((select public.mag_app('gezin')));
+drop policy if exists "gezin wijzigen" on public.read_books;
+create policy "gezin wijzigen" on public.read_books for update to authenticated using ((select public.mag_app('gezin'))) with check ((select public.mag_app('gezin')));
+drop policy if exists "gezin verwijderen" on public.read_books;
+create policy "gezin verwijderen" on public.read_books for delete to authenticated using ((select public.mag_app('gezin')));
+drop policy if exists "voorlezen: gezin lezen" on storage.objects;
+create policy "voorlezen: gezin lezen" on storage.objects for select to authenticated using (bucket_id = 'voorlezen' and ((select public.mag_app('gezin')) or (select public.mag_app('luisteren'))));
+-- De lijst met toegestane apps (toegang.app_rechten, ook in de familie-repo) krijgt 'luisteren' erbij.
+alter table toegang.app_rechten drop constraint if exists app_rechten_app_check;
+alter table toegang.app_rechten add constraint app_rechten_app_check check (app = any (array['filmpjes','gezin','fotoalbum','uitjeskaart','leren','eten','klusjes','games','luisteren']));
+-- Vinkje Luisterboeken voor iedereen die nu een profiel heeft (ouders en kinderen); later per persoon aan/uit in beheer.
+insert into toegang.app_rechten (user_id, app)
+select user_id, 'luisteren' from toegang.profielen
+on conflict do nothing;

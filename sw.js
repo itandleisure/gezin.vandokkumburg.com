@@ -10,7 +10,7 @@ const NET_MS = 5000;
 const SUPA_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'config.js', 'app.js', 'push.js', 'zoeken.js', 'taken.js', 'kijken.js',
   'dagvragen.js', 'dagvragen.json', 'weer.js', 'klussen.js', 'uitjes.js', 'bonnetjes.js', 'documenten.js', 'pdfmaken.js', 'lasten.js',
-  'coouder.js', 'financieel.js', 'voorlezen.js', 'offline.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'coouder.js', 'financieel.js', 'voorlezen.js', 'offline.js', 'luisteren/', 'luisteren/luisteren.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   '../sessie.js', '../updates.js'];
 const STATIC = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
@@ -44,7 +44,7 @@ async function networkFirst(req) {
     if (r.ok && r.type === 'basic') c.put(key, r.clone()).catch(() => {});
     return r;
   } catch (err) {
-    const hit = await c.match(key) || (req.mode === 'navigate' && (await c.match(new URL('./', self.registration.scope).href) || await c.match(new URL('index.html', self.registration.scope).href)));
+    const hit = await c.match(key) || (key.endsWith('/') && await c.match(key + 'index.html')) || (!url.pathname.includes('/luisteren/') && req.mode === 'navigate' && (await c.match(new URL('./', self.registration.scope).href) || await c.match(new URL('index.html', self.registration.scope).href)));
     if (hit) return hit;
     return fetch(req);                                            // laatste poging; geeft de echte netwerkfout
   }
