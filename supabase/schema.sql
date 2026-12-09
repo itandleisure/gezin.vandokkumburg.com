@@ -693,6 +693,9 @@ alter table public.coouder_overdracht add constraint coouder_overdracht_iets_che
 update storage.buckets set allowed_mime_types = array['audio/mp4', 'audio/aac', 'audio/mpeg', 'audio/webm', 'audio/ogg', 'audio/wav', 'image/jpeg', 'image/png', 'image/heic', 'image/webp']
 where id = 'overdracht';
 
+-- Co-ouderschap: overdracht wegzetten als alles klaar is (versie 121)
+alter table public.coouder_overdracht add column if not exists done_at timestamptz;
+
 -- ---------- Voorlezen: zelf ingesproken boeken voor de kinderen ----------
 -- Per boek een titel, wie het voorleest, een foto van de kaft en één of meer opnames (stukjes/hoofdstukken) in `parts`.
 -- Kaft en geluid staan in de private bucket 'voorlezen' onder <boek-id>/. Gedeeld met het gezin; tonen en afspelen via tijdelijke links.

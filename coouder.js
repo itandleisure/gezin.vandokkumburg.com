@@ -321,22 +321,30 @@ export function mountCoouder(ctx) {
   }
 
   // Overdracht: wat speelt er, wat is er gebeurd. Ingesproken of getypt, nieuwste bovenaan, gedeeld met beide ouders.
-  let ovAll = false;
+  let ovAll = false, ovArch = false;
   const when = o => { const d = new Date(o.created_at); return `${d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`; };
   function renderOv(rows) {
     if (variant) { ov.innerHTML = ''; return; }
-    const items = (ctx.getOverdracht?.() || []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    const all = (ctx.getOverdracht?.() || []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    // Open overdrachten bovenaan; met "✓ Klaar" weggezet (done_at) staan ingeklapt onder Afgerond
+    const items = all.filter(o => !o.done_at), done = all.filter(o => o.done_at);
     const show = ovAll ? items : items.slice(0, 3);
-    ov.innerHTML = `<div class="co-why co-ov"><b>📝 Overdracht</b>
-      <p>Wat speelt er, wat is er gebeurd? Als tekst, spraakbericht, lijstje of met foto's.</p>
-      <button class="btn co-ovnew" data-act="ov-new">＋ Nieuwe overdracht</button>
-      ${ctx.ovMissing?.() ? '<p class="empty">Overdrachten kunnen nog niet bewaard worden: de tabel staat nog niet in de database.</p>' : ''}
-      ${show.map(o => `<div class="co-ovitem ${o.author === 'frans' ? 'co-f' : 'co-s'}">
-        <button class="co-ovtext" data-act="ov-edit" data-id="${esc(o.id)}"><small><b>${esc(PARENTS[o.author] || '')}</b> · ${esc(when(o))}</small>${o.body ? `<span>${esc(o.body)}</span>` : ''}</button>
+    const card = o => `<div class="co-ovitem ${o.author === 'frans' ? 'co-f' : 'co-s'}${o.done_at ? ' is-done' : ''}">
+        <div class="co-ovhead"><small><b>${esc(PARENTS[o.author] || '')}</b> · ${esc(when(o))}</small>
+          <button class="co-ovedit" data-act="ov-edit" data-id="${esc(o.id)}">✎ Aanpassen</button></div>
+        ${o.body ? `<button class="co-ovtext" data-act="ov-edit" data-id="${esc(o.id)}"><span>${esc(o.body)}</span></button>` : ''}
         ${(o.items || []).length ? `<div class="co-ovlist">${Object.keys(PLACES).filter(w => o.items.some(x => (x.where || '') === w)).map(w => `${w ? `<small>${esc(PLACES[w])}</small>` : ''}${o.items.map((x, i) => (x.where || '') === w ? `<button class="co-tick${x.done ? ' done' : ''}" data-act="ov-tick" data-id="${esc(o.id)}" data-i="${i}" aria-pressed="${!!x.done}"><i>${x.done ? '✓' : ''}</i>${esc(x.text)}</button>` : '').join('')}`).join('')}</div>` : ''}
         ${(o.photos || []).length ? `<div class="co-thumbs co-ovphotos">${o.photos.map(p => `<button class="co-thumb" data-act="ov-photo" data-p="${esc(p)}"><img data-src="${esc(p)}" alt="Foto"></button>`).join('')}</div>` : ''}
-        ${o.audio ? `<div class="co-ovplay"><button class="btn" data-act="ov-play" data-id="${esc(o.id)}">▶︎ Beluister${o.audio_dur ? ` (${mmss(o.audio_dur)})` : ''}</button></div>` : ''}</div>`).join('')}
-      ${items.length > 3 ? `<button class="linkbtn" data-act="ov-all">${ovAll ? 'Minder tonen' : `Alle overdrachten (${items.length})`}</button>` : ''}</div>`;
+        ${o.audio ? `<div class="co-ovplay"><button class="btn" data-act="ov-play" data-id="${esc(o.id)}">▶︎ Beluister${o.audio_dur ? ` (${mmss(o.audio_dur)})` : ''}</button></div>` : ''}
+        <div class="co-ovfoot"><button class="btn${o.done_at ? '' : ' co-done'}" data-act="ov-done" data-id="${esc(o.id)}">${o.done_at ? '↩ Terugzetten' : '✓ Klaar, wegzetten'}</button></div></div>`;
+    ov.innerHTML = `<div class="co-why co-ov"><b>📝 Overdracht</b>
+      <p>Wat speelt er, wat is er gebeurd? Als tekst, spraakbericht, lijstje of met foto's. Is alles gedaan, tik dan op ✓ Klaar.</p>
+      <button class="btn co-ovnew" data-act="ov-new">＋ Nieuwe overdracht</button>
+      ${ctx.ovMissing?.() ? '<p class="empty">Overdrachten kunnen nog niet bewaard worden: de tabel staat nog niet in de database.</p>' : ''}
+      ${show.map(card).join('')}
+      ${items.length > 3 ? `<button class="linkbtn" data-act="ov-all">${ovAll ? 'Minder tonen' : `Alle open overdrachten (${items.length})`}</button>` : ''}
+      ${done.length ? `<details class="co-ovarch"${ovArch ? ' open' : ''}><summary>Afgerond (${done.length}) ▾</summary>${done.slice(0, 20).map(card).join('')}</details>` : ''}</div>`;
+    const d = ov.querySelector('.co-ovarch'); if (d) d.addEventListener('toggle', () => { ovArch = d.open; if (d.open) fillPhotos(); });
     fillPhotos();
   }
   // Tijdelijke links voor foto's, 50 minuten bewaard zodat de lijst niet bij elke render opnieuw vraagt
@@ -474,6 +482,13 @@ export function mountCoouder(ctx) {
     }
     if (act === 'ov-new') { editOv(); return; }
     if (act === 'ov-photo') { const u = urlCache.get(el.dataset.p)?.url; if (u) showPhoto(u); return; }
+    if (act === 'ov-done') {
+      const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (!o) return;
+      const done_at = o.done_at ? null : new Date().toISOString();
+      el.disabled = true;
+      run(sb.from('coouder_overdracht').update({ done_at }).eq('id', o.id), done_at ? 'Weggezet bij Afgerond' : 'Teruggezet').then(async ok => { if (ok) { await ctx.load('coouder_overdracht'); render(); } else el.disabled = false; });
+      return;
+    }
     if (act === 'ov-tick') {
       const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (!o) return;
       const items = (o.items || []).map((x, i) => i === +el.dataset.i ? { ...x, done: !x.done } : x);

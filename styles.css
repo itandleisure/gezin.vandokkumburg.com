@@ -1141,3 +1141,11 @@ body.lu.vl-playing main{padding-bottom:calc(200px + env(safe-area-inset-bottom))
 /* Vensters: altijd binnen het scherm en zelf scrollbaar (iPhone scrolde een lang venster niet), knoppen onderaan blijven in beeld */
 dialog{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .dlg-actions{position:sticky;bottom:-20px;margin:8px -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);z-index:2}
+.co-ovhead{display:flex;align-items:center;gap:8px;padding:4px 4px 0 12px}
+.co-ovhead small{flex:1;color:var(--mut);font-size:12px}
+.co-ovedit{min-height:44px;padding:0 10px;border:0;background:none;color:var(--blue);font:inherit;font-weight:600;cursor:pointer}
+.co-ovtext{padding-top:0}
+.co-ovfoot{padding:0 12px 10px}.co-ovfoot .btn{width:100%;min-height:44px;font-weight:600}
+.co-ovfoot .co-done{color:var(--ok);border-color:var(--ok)}
+.co-ovitem.is-done{opacity:.75}
+.co-ovarch{margin-top:10px}.co-ovarch summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
