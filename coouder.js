@@ -362,10 +362,59 @@ export function mountCoouder(ctx) {
     const u = await photoUrls([...new Set(imgs.map(i => i.dataset.src))]);
     imgs.forEach(i => { if (u[i.dataset.src]) i.src = u[i.dataset.src]; });
   }
-  function showPhoto(url) {
+  // Foto's groot bekijken: vegen naar links/rechts voor de volgende, inzoomen met twee vingers of dubbeltik,
+  // ingezoomd slepen met één vinger. De app zet zoomen van de pagina uit, dus dit doen we zelf.
+  function showPhoto(urls, start = 0) {
     const d = document.createElement('div'); d.className = 'co-lightbox';
-    d.innerHTML = `<img src="${esc(url)}" alt="Foto"><button class="btn" aria-label="Sluiten">✕ Sluiten</button>`;
-    d.onclick = () => d.remove(); document.body.append(d);
+    d.innerHTML = `<div class="co-lbtrack">${urls.map(u => `<div class="co-lbslide"><img src="${esc(u)}" alt="Foto" draggable="false"></div>`).join('')}</div>
+      <div class="co-lbbar">${urls.length > 1 ? '<button class="btn" data-lb="prev" aria-label="Vorige foto">‹</button>' : ''}<span class="co-lbcount"></span>${urls.length > 1 ? '<button class="btn" data-lb="next" aria-label="Volgende foto">›</button>' : ''}<button class="btn" data-lb="close">✕ Sluiten</button></div>`;
+    document.body.append(d);
+    const track = d.querySelector('.co-lbtrack'), imgs = [...d.querySelectorAll('.co-lbslide img')], count = d.querySelector('.co-lbcount');
+    let i = start, z = { s: 1, x: 0, y: 0 };
+    const applyZoom = () => { imgs[i].style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.s})`; };
+    const go = (n, anim = true) => {
+      imgs[i].style.transform = ''; z = { s: 1, x: 0, y: 0 };
+      i = Math.max(0, Math.min(urls.length - 1, n));
+      track.style.transition = anim ? 'transform .25s ease' : 'none';
+      track.style.transform = `translateX(${-i * 100}%)`;
+      count.textContent = urls.length > 1 ? `${i + 1} / ${urls.length}` : '';
+    };
+    const close = () => { d.remove(); document.removeEventListener('keydown', key); };
+    const key = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1); };
+    document.addEventListener('keydown', key);
+    d.querySelector('.co-lbbar').onclick = e => { const b = e.target.closest('[data-lb]')?.dataset.lb; if (b === 'close') close(); if (b === 'prev') go(i - 1); if (b === 'next') go(i + 1); };
+    // Aanraken: één vinger = vegen (of slepen als ingezoomd), twee vingers = knijpen
+    let t0 = null, lastTap = 0;
+    const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    track.addEventListener('touchstart', e => {
+      const t = e.touches;
+      if (t.length === 2) t0 = { pinch: dist(t), s: z.s };
+      else if (t.length === 1) t0 = { x: t[0].clientX, y: t[0].clientY, zx: z.x, zy: z.y, at: Date.now() };
+    }, { passive: true });
+    track.addEventListener('touchmove', e => {
+      if (!t0) return; e.preventDefault();
+      const t = e.touches;
+      if (t.length === 2 && t0.pinch) { z.s = Math.max(1, Math.min(4, t0.s * dist(t) / t0.pinch)); if (z.s === 1) { z.x = z.y = 0; } applyZoom(); return; }
+      if (t.length !== 1 || t0.pinch) return;
+      const dx = t[0].clientX - t0.x, dy = t[0].clientY - t0.y;
+      if (z.s > 1) { z.x = t0.zx + dx; z.y = t0.zy + dy; applyZoom(); }
+      else { track.style.transition = 'none'; track.style.transform = `translateX(calc(${-i * 100}% + ${dx}px))`; t0.dx = dx; }
+    }, { passive: false });
+    track.addEventListener('touchend', e => {
+      if (!t0 || e.touches.length) { if (e.touches.length === 1 && t0?.pinch) t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, zx: z.x, zy: z.y, at: Date.now(), afterPinch: true }; return; }
+      const moved = Math.abs(t0.dx || 0);
+      if (z.s === 1 && !t0.pinch && !t0.afterPinch) {
+        if (moved > 50) go(i + (t0.dx < 0 ? 1 : -1)); else go(i);
+        // Dubbeltik = inzoomen of terug
+        if (moved < 10 && Date.now() - t0.at < 250) { if (Date.now() - lastTap < 300) { z.s = 2.5; applyZoom(); lastTap = 0; } else lastTap = Date.now(); }
+      } else if (z.s > 1 && !t0.pinch && Date.now() - t0.at < 250 && Math.hypot(z.x - t0.zx, z.y - t0.zy) < 10) {
+        if (Date.now() - lastTap < 300) { z = { s: 1, x: 0, y: 0 }; applyZoom(); lastTap = 0; } else lastTap = Date.now();
+      }
+      t0 = null;
+    });
+    // Met de muis: dubbelklik zoomt
+    track.addEventListener('dblclick', () => { z = z.s > 1 ? { s: 1, x: 0, y: 0 } : { s: 2.5, x: 0, y: 0 }; applyZoom(); });
+    go(start, false);
   }
   function editOv(o = {}) {
     if (ctx.ovMissing?.()) { toast('De database is nog niet klaar voor overdrachten'); return; }
@@ -481,7 +530,14 @@ export function mountCoouder(ctx) {
       month = m; render(); return;
     }
     if (act === 'ov-new') { editOv(); return; }
-    if (act === 'ov-photo') { const u = urlCache.get(el.dataset.p)?.url; if (u) showPhoto(u); return; }
+    if (act === 'ov-photo') {
+      // Alle foto's van deze overdracht, beginnend bij de aangetikte
+      const box = [...el.parentElement.querySelectorAll('[data-act="ov-photo"]')].map(b => b.dataset.p);
+      const urls = box.map(p => urlCache.get(p)?.url).filter(Boolean);
+      const at = urls.indexOf(urlCache.get(el.dataset.p)?.url);
+      if (urls.length) showPhoto(urls, Math.max(0, at));
+      return;
+    }
     if (act === 'ov-done') {
       const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (!o) return;
       const done_at = o.done_at ? null : new Date().toISOString();
