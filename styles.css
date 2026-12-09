@@ -1149,3 +1149,6 @@ dialog{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling
 .co-ovfoot .co-done{color:var(--ok);border-color:var(--ok)}
 .co-ovitem.is-done{opacity:.75}
 .co-ovarch{margin-top:10px}.co-ovarch summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.co-memobox .co-recbtn{background:var(--terra);border-color:var(--terra);color:#fff;min-height:56px;font-size:17px}
+.co-ovplay{padding-top:6px}
+.co-memobox ~ label textarea{min-height:0;height:96px}

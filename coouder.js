@@ -147,8 +147,8 @@ export function voiceMemo(box, { toast, existing = null, beforeStart = () => {} 
         ${st.blob ? `<audio controls src="${st.url}"></audio>` : `<button type="button" class="btn" data-m="play">▶︎ Afspelen</button>`}
         <div class="co-tools"><button type="button" class="btn" data-m="rec">🔴 Opnieuw</button><button type="button" class="btn" data-m="drop">🗑 Weghalen</button></div></div>`;
     } else {
-      box.innerHTML = `<button type="button" class="btn co-recbtn" data-m="rec">🔴 Spraakbericht opnemen</button>
-        <small class="co-mictip">Dan kan de ander het ook gewoon beluisteren. Tekst erbij is handig, maar hoeft niet.</small>`;
+      box.innerHTML = `<button type="button" class="btn co-recbtn" data-m="rec">🎙️ Inspreken</button>
+        <small class="co-mictip">Neem een spraakbericht op. De ander kan het daarna beluisteren.</small>`;
     }
   };
   const stopTracks = async () => { clearInterval(tick); stream?.getTracks().forEach(t => t.stop()); stream = null; try { await lock?.release(); } catch {} lock = null; };
@@ -332,13 +332,13 @@ export function mountCoouder(ctx) {
     const card = o => `<div class="co-ovitem ${o.author === 'frans' ? 'co-f' : 'co-s'}${o.done_at ? ' is-done' : ''}">
         <div class="co-ovhead"><small><b>${esc(PARENTS[o.author] || '')}</b> · ${esc(when(o))}</small>
           <button class="co-ovedit" data-act="ov-edit" data-id="${esc(o.id)}">✎ Aanpassen</button></div>
+        ${o.audio ? `<div class="co-ovplay"><button class="btn" data-act="ov-play" data-id="${esc(o.id)}">▶︎ Beluister${o.audio_dur ? ` (${mmss(o.audio_dur)})` : ''}</button></div>` : ''}
         ${o.body ? `<button class="co-ovtext" data-act="ov-edit" data-id="${esc(o.id)}"><span>${esc(o.body)}</span></button>` : ''}
         ${(o.items || []).length ? `<div class="co-ovlist">${Object.keys(PLACES).filter(w => o.items.some(x => (x.where || '') === w)).map(w => `${w ? `<small>${esc(PLACES[w])}</small>` : ''}${o.items.map((x, i) => (x.where || '') === w ? `<button class="co-tick${x.done ? ' done' : ''}" data-act="ov-tick" data-id="${esc(o.id)}" data-i="${i}" aria-pressed="${!!x.done}"><i>${x.done ? '✓' : ''}</i>${esc(x.text)}</button>` : '').join('')}`).join('')}</div>` : ''}
         ${(o.photos || []).length ? `<div class="co-thumbs co-ovphotos">${o.photos.map(p => `<button class="co-thumb" data-act="ov-photo" data-p="${esc(p)}"><img data-src="${esc(p)}" alt="Foto"></button>`).join('')}</div>` : ''}
-        ${o.audio ? `<div class="co-ovplay"><button class="btn" data-act="ov-play" data-id="${esc(o.id)}">▶︎ Beluister${o.audio_dur ? ` (${mmss(o.audio_dur)})` : ''}</button></div>` : ''}
         <div class="co-ovfoot"><button class="btn${o.done_at ? '' : ' co-done'}" data-act="ov-done" data-id="${esc(o.id)}">${o.done_at ? '↩ Terugzetten' : '✓ Klaar, wegzetten'}</button></div></div>`;
     ov.innerHTML = `<div class="co-why co-ov"><b>📝 Overdracht</b>
-      <p>Wat speelt er, wat is er gebeurd? Als tekst, spraakbericht, lijstje of met foto's. Is alles gedaan, tik dan op ✓ Klaar.</p>
+      <p>Spreek in wat er speelt, met eventueel een kort tekstje, een lijstje of foto's. Is alles gedaan, tik dan op ✓ Klaar.</p>
       <button class="btn co-ovnew" data-act="ov-new">＋ Nieuwe overdracht</button>
       ${ctx.ovMissing?.() ? '<p class="empty">Overdrachten kunnen nog niet bewaard worden: de tabel staat nog niet in de database.</p>' : ''}
       ${show.map(card).join('')}
@@ -378,7 +378,7 @@ export function mountCoouder(ctx) {
       title: o.id ? 'Overdracht' : 'Nieuwe overdracht',
       fields: [
         { name: 'author', label: 'Van', type: 'select', options: Object.values(PARENTS), value: PARENTS[def] },
-        { name: 'body', label: 'Wat speelt er? (slaap, eten, school, huiswerk, medicijnen, stemming, afspraken)', type: 'textarea', value: o.body || '' }
+        { name: 'body', label: 'Kort tekstje (mag ook leeg)', type: 'textarea', value: o.body || '' }
       ],
       onSave: async v => {
         stopMic();
@@ -420,14 +420,14 @@ export function mountCoouder(ctx) {
     });
     const ta = document.querySelector('#f-body');
     if (ta) {
-      ta.rows = 5; ta.placeholder = 'Bijv. Zoë sliep slecht, heeft morgen gym. Sven moet zijn leesboek nog afmaken.';
-      stopMic = micButton(ta, toast);
-      // Spraakbericht onder de tekst; opnemen zet het inspreken-als-tekst stil (één microfoon tegelijk)
+      ta.rows = 3; ta.placeholder = 'Bijv. Zoë heeft morgen gym.';
+      // Eerst het spraakbericht (bovenaan, groot), dan het korte tekstje, het lijstje en de foto's.
+      // Inspreken = een geluidsopname om te beluisteren; geen omzetten naar tekst meer (wens van Frans, 9 dec).
+      const label = ta.closest('label') || ta;
       const box = document.createElement('div'); box.className = 'co-memobox';
-      ta.closest('form').querySelector('.co-mic').insertAdjacentElement('afterend', box);
-      memo = voiceMemo(box, { toast, beforeStart: () => stopMic(), existing: o.audio ? { dur: o.audio_dur, url: () => signed(o.audio) } : null });
-      // Daaronder het lijstje en de foto's
-      const lb = document.createElement('div'); lb.className = 'co-listbox'; box.insertAdjacentElement('afterend', lb);
+      label.insertAdjacentElement('beforebegin', box);
+      memo = voiceMemo(box, { toast, existing: o.audio ? { dur: o.audio_dur, url: () => signed(o.audio) } : null });
+      const lb = document.createElement('div'); lb.className = 'co-listbox'; label.insertAdjacentElement('afterend', lb);
       lst = listBox(lb, { esc, items: o.items || [] });
       const pb = document.createElement('div'); pb.className = 'co-photobox'; lb.insertAdjacentElement('afterend', pb);
       pics = photoBox(pb, { esc, toast, existing: o.photos || [], urls: photoUrls });
