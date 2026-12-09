@@ -191,19 +191,37 @@ export function mountVoorlezen(ctx) {
   let seeking = false, lastSave = 0;
 
   const bookOf = id => ctx.getBooks().find(b => b.id === id);
+  // Een link die al klaarligt (vooruit opgehaald of op de telefoon bewaard). Zo kan het volgende stukje meteen
+  // starten als het vorige afloopt, ook met vergrendeld scherm: daar pauzeert iOS de pagina zodra het geluid stopt,
+  // dus op een netwerkverzoek wachten lukt dan niet meer.
+  const klaarUrl = p => { const u = urls.get(p); return u && u.exp > Date.now() + 60e3 ? u.url : null; };
   async function play(spot, t = 0) {
     const b = bookOf(spot.bookId), p = b?.parts?.[spot.part];
     if (!p) { stop(); return; }
     cur = { ...spot };
+    const start = src => {
+      if (t > 0) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = Math.min(t, (audio.duration || t + 1) - 1); } catch {} }, { once: true });
+      audio.src = src;
+      return audio.play().catch(e => { if (e.name !== 'AbortError') toast('Tik nog een keer op afspelen'); });
+    };
+    const klaar = klaarUrl(p.path);
+    if (klaar) start(klaar);
     const get = await signed([p.path, b.cover].filter(Boolean), 6 * 3600);
-    const src = get(p.path);
-    if (!src) { toast(navigator.onLine === false ? 'Geen internet. Bewaar het boek op de telefoon om offline te luisteren.' : 'Opname laden mislukt'); return; }
-    audio.src = src;
-    if (t > 0) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = Math.min(t, (audio.duration || t + 1) - 1); } catch {} }, { once: true });
-    try { await audio.play(); } catch (e) { if (e.name !== 'AbortError') toast('Tik nog een keer op afspelen'); }
+    if (!klaar) {
+      const src = get(p.path);
+      if (!src) { toast(navigator.onLine === false ? 'Geen internet. Bewaar het boek op de telefoon om offline te luisteren.' : 'Opname laden mislukt'); return; }
+      await start(src);
+    }
     showBar(b, p, get(b.cover));
     setPlace({ bookId: cur.bookId, part: cur.part, t });
     render();
+    haalVolgendeOp();
+  }
+  // Haal de link van het volgende stukje alvast op terwijl dit stukje speelt.
+  async function haalVolgendeOp() {
+    if (!cur) return;
+    const n = nextSpot(books(), cur.bookId, cur.part, through()), b = n && bookOf(n.bookId), p = b?.parts?.[n.part];
+    if (p) await signed([p.path, b.cover].filter(Boolean), 6 * 3600).catch(() => {});
   }
   function showBar(b, p, coverUrl) {
     bar.hidden = false; document.body.classList.add('vl-playing');
