@@ -751,3 +751,20 @@ alter table toegang.app_rechten add constraint app_rechten_app_check check (app 
 insert into toegang.app_rechten (user_id, app)
 select user_id, 'luisteren' from toegang.profielen
 on conflict do nothing;
+
+-- Avondverhalen (9 december 2026): boeken van een reeks (bijv. de verhalen van Sven en Zoë) staan in Luisterboeken
+-- apart bovenaan, met "Verhaal van vanavond" (het eerste verhaal dat nog niet geluisterd is) en een lijst met groene vinkjes.
+alter table public.read_books add column if not exists series text check (series is null or length(series) <= 60);
+-- Welke boeken helemaal geluisterd zijn. Gedeeld, zodat het vinkje bij papa en mama op elke telefoon klopt.
+create table if not exists public.read_heard (
+  book_id uuid primary key references public.read_books(id) on delete cascade,
+  heard_at timestamptz not null default now(),
+  heard_by uuid default auth.uid() references auth.users(id) on delete set null
+);
+grant select, insert, update, delete on public.read_heard to authenticated;
+revoke all on public.read_heard from anon;
+alter table public.read_heard enable row level security;
+drop policy if exists "gezin of luisteren" on public.read_heard;
+create policy "gezin of luisteren" on public.read_heard for all to authenticated
+  using ((select public.mag_app('gezin')) or (select public.mag_app('luisteren')))
+  with check ((select public.mag_app('gezin')) or (select public.mag_app('luisteren')));

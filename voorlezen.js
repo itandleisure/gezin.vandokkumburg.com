@@ -10,7 +10,7 @@
 const BUCKET = 'voorlezen';
 const MAX_MB = 50;                  // per bestand, het maximum van het gratis Supabase-plan
 const COVER_PX = 1000;
-const PLACE_KEY = 'voorlezen-plek', MODE_KEY = 'voorlezen-door';
+const PLACE_KEY = 'voorlezen-plek', MODE_KEY = 'voorlezen-door', HEARD_KEY = 'voorlezen-gehoord';
 
 const ICON_BOOK = '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M19 19v2H6"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
@@ -129,6 +129,33 @@ export function mountVoorlezen(ctx) {
     return p => urls.get(p)?.url;
   }
   const through = () => localStorage.getItem(MODE_KEY) !== 'boek';
+
+  // ---------- Geluisterd (groene vinkjes bij de avondverhalen) ----------
+  // Gedeeld via de tabel read_heard, zodat het bij papa en mama op elke telefoon klopt. Ontbreekt die tabel of is er geen
+  // internet, dan onthoudt dit toestel het zelf (localStorage) en gaat het later alsnog mee.
+  let heard = new Set((() => { try { return JSON.parse(localStorage.getItem(HEARD_KEY)) || []; } catch { return []; } })());
+  let heardDb = true;
+  const saveHeard = () => { try { localStorage.setItem(HEARD_KEY, JSON.stringify([...heard])); } catch {} };
+  async function loadHeard() {
+    const { data, error } = await sb.from('read_heard').select('book_id').catch(e => ({ error: e }));
+    if (error) { if (!/fetch|network/i.test(error.message || '')) heardDb = false; return; }
+    const mine = [...heard];
+    heard = new Set((data || []).map(x => x.book_id));
+    // Wat dit toestel offline als geluisterd had, alsnog opslaan
+    const extra = mine.filter(id => !heard.has(id) && bookOf(id));
+    if (extra.length) { extra.forEach(id => heard.add(id)); sb.from('read_heard').upsert(extra.map(book_id => ({ book_id }))).then(() => {}, () => {}); }
+    saveHeard(); render();
+  }
+  async function setHeard(ids, on) {
+    ids = [].concat(ids).filter(Boolean);
+    ids.forEach(id => on ? heard.add(id) : heard.delete(id));
+    saveHeard(); render();
+    if (!heardDb) return;
+    const q = on ? sb.from('read_heard').upsert(ids.map(book_id => ({ book_id }))) : sb.from('read_heard').delete().in('book_id', ids);
+    const { error } = await q.catch(e => ({ error: e }));
+    if (error && !/fetch|network/i.test(error.message || '')) heardDb = false;
+  }
+  const isLastPart = () => { const b = cur && bookOf(cur.bookId); return b && cur.part === (b.parts || []).length - 1; };
   const getPlace = () => { try { return JSON.parse(localStorage.getItem(PLACE_KEY)) || null; } catch { return null; } };
   const setPlace = p => { try { localStorage.setItem(PLACE_KEY, JSON.stringify(p)); } catch {} };
 
@@ -136,17 +163,22 @@ export function mountVoorlezen(ctx) {
   root.innerHTML = `<div class="vl-top${kid ? ' kid' : ''}">
       <button class="btn primary" data-act="all">${ICON_PLAY}<span>Alles afspelen</span></button>
       ${kid ? '' : '<button class="btn" data-act="new">+ Boek toevoegen</button>'}</div>
+    <div id="vlSerie"></div>
     <label class="vl-mode"><input type="checkbox" class="dv-switch" id="vlThrough"> <span>Doorlopen naar het volgende boek<small>Uit = stoppen na dit boek, fijn bij het slapengaan</small></span></label>
     <div class="vl-shelf" id="vlShelf"></div>
     <div class="vl-keepall"><button class="btn" data-act="keepall">📥 Alle boeken op dit toestel bewaren</button><small class="mut">Om zonder internet te luisteren, bijvoorbeeld in de auto of op reis.</small></div>`;
-  const shelf = root.querySelector('#vlShelf'), thr = root.querySelector('#vlThrough');
+  const shelf = root.querySelector('#vlShelf'), thr = root.querySelector('#vlThrough'), serie = root.querySelector('#vlSerie');
   thr.checked = through();
   thr.addEventListener('change', () => { localStorage.setItem(MODE_KEY, thr.checked ? 'door' : 'boek'); toast(thr.checked ? 'Loopt door naar het volgende boek' : 'Stopt na dit boek'); });
 
   // ---------- Plank met kaften ----------
   function render() {
     if (ctx.isMissing()) { shelf.innerHTML = '<p class="empty">Voorlezen staat nog niet in de database. Zodra die is klaargezet, kun je hier boeken inspreken.</p>'; return; }
-    const list = kid ? books().filter(b => (b.parts || []).length) : books();
+    const all = kid ? books().filter(b => (b.parts || []).length) : books();
+    // Boeken van een reeks (kolom series, bijv. de avondverhalen) staan apart bovenaan; de rest op de plank.
+    const list = all.filter(b => !b.series);
+    renderSerie(all.filter(b => b.series));
+    if (!list.length && serie.innerHTML) { shelf.innerHTML = ''; return; }
     if (!list.length) { shelf.innerHTML = (kid ? '<p class="empty">Er staan nog geen luisterboeken klaar. Vraag papa of mama om er een in te spreken!</p>' : '<p class="empty">Nog geen boeken. Tik op "Boek toevoegen", maak een foto van de kaft en lees het voor. De kinderen vinden ze daarna in de tegel Luisterboeken op de familiepagina.</p>'); return; }
     const pl = getPlace();
     shelf.innerHTML = list.map(b => {
@@ -167,6 +199,41 @@ export function mountVoorlezen(ctx) {
     }).join('');
     covers(shelf);
   }
+  function renderSerie(list) {
+    if (!list.length) { serie.innerHTML = ''; return; }
+    const groups = new Map();
+    list.forEach(b => { if (!groups.has(b.series)) groups.set(b.series, []); groups.get(b.series).push(b); });
+    const open = new Set([...serie.querySelectorAll('details[open]')].map(d => d.dataset.s));
+    serie.innerHTML = [...groups].map(([name, bs]) => {
+      const done = bs.filter(b => heard.has(b.id)).length;
+      const tonight = bs.find(b => !heard.has(b.id) && (b.parts || []).length);
+      const nr = tonight ? bs.indexOf(tonight) + 1 : 0;
+      const playing = tonight && cur && cur.bookId === tonight.id;
+      const top = tonight ? `<div class="vl-tonight${playing ? ' on' : ''}" data-id="${esc(tonight.id)}">
+          <button class="vl-t-cover" data-act="play" aria-label="Luister: ${esc(tonight.title)}">
+            ${tonight.cover ? `<img alt="" data-path="${esc(tonight.cover)}">` : `<span class="vl-nocover">${ICON_BOOK}</span>`}
+            <i class="vl-playicon">${playing && !audio.paused ? ICON_PAUSE : ICON_PLAY}</i></button>
+          <div class="vl-t-txt"><small>🌙 Verhaal van vanavond · ${nr} van ${bs.length}</small><b>${esc(tonight.title)}</b>
+            <small>${[tonight.reader && 'door ' + tonight.reader, total(tonight.parts)].filter(Boolean).map(esc).join(' · ')}</small></div>
+        </div>`
+        : `<div class="vl-alldone"><b>🎉 Alle ${bs.length} verhalen geluisterd!</b><button class="btn" data-act="restart" data-s="${esc(name)}">↺ Opnieuw beginnen</button></div>`;
+      const rows = bs.map((b, i) => {
+        const h = heard.has(b.id), on = cur && cur.bookId === b.id;
+        return `<li class="vl-row${h ? ' heard' : ''}${on ? ' on' : ''}${tonight && b.id === tonight.id ? ' now' : ''}" data-id="${esc(b.id)}">
+          <button class="vl-r-play" data-act="play" aria-label="Luister: ${esc(b.title)}"><span class="vl-r-nr">${i + 1}</span>
+            <span class="vl-r-thumb">${b.cover ? `<img alt="" loading="lazy" data-path="${esc(b.cover)}">` : ICON_BOOK}</span>
+            <span class="vl-r-txt"><b>${esc(b.title)}</b><small>${esc(total(b.parts))}${on ? ' · speelt nu' : ''}</small></span></button>
+          <button class="vl-r-check" data-act="heard" aria-pressed="${h}" aria-label="${h ? 'Geluisterd. Tik om het vinkje weg te halen' : 'Nog niet geluisterd. Tik om af te vinken'}">${h ? '✓' : ''}</button>
+          ${kid ? '' : `<button class="mini vl-edit" data-act="open" aria-label="Opnames en kaft: ${esc(b.title)}">${ICON_EDIT}</button>`}
+        </li>`;
+      }).join('');
+      return `<section class="vl-serie">${top}
+        <details data-s="${esc(name)}"${open.has(name) ? ' open' : ''}><summary><b>${esc(name)}</b><span>${done} van ${bs.length} geluisterd</span></summary>
+          <ol class="vl-list">${rows}</ol></details></section>`;
+    }).join('') + (shelfHasBooks() ? '<h2 class="vl-h">📚 Boeken</h2>' : '');
+    covers(serie);
+  }
+  const shelfHasBooks = () => (kid ? books().filter(b => (b.parts || []).length) : books()).some(b => !b.series);
   async function covers(el) {
     const imgs = [...el.querySelectorAll('img[data-path]')]; if (!imgs.length) return;
     const get = await signed(imgs.map(i => i.dataset.path));
@@ -258,17 +325,19 @@ export function mountVoorlezen(ctx) {
   function syncPlay() {
     const b = bar.querySelector('.vl-p-play');
     b.innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; b.setAttribute('aria-label', audio.paused ? 'Afspelen' : 'Pauze');
-    shelf.querySelectorAll('.vl-book').forEach(el => { const i = el.querySelector('.vl-playicon'); if (i) i.innerHTML = cur && el.dataset.id === cur.bookId && !audio.paused ? ICON_PAUSE : ICON_PLAY; });
+    root.querySelectorAll('.vl-book, .vl-tonight').forEach(el => { const i = el.querySelector('.vl-playicon'); if (i) i.innerHTML = cur && el.dataset.id === cur.bookId && !audio.paused ? ICON_PAUSE : ICON_PLAY; });
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = cur ? (audio.paused ? 'paused' : 'playing') : 'none';
   }
   audio.addEventListener('play', syncPlay);
   audio.addEventListener('pause', () => { syncPlay(); if (cur) setPlace({ ...cur, t: audio.currentTime }); });
-  audio.addEventListener('ended', () => next(true));
+  audio.addEventListener('ended', () => { if (isLastPart() && bookOf(cur.bookId)?.series) setHeard(cur.bookId, true); next(true); });
   audio.addEventListener('timeupdate', () => {
     const d = audio.duration;
     if (!seeking && Number.isFinite(d) && d > 0) { seek.max = Math.round(d); seek.value = Math.round(audio.currentTime); }
     times[0].textContent = clock(audio.currentTime); times[1].textContent = Number.isFinite(d) ? clock(d) : '';
     if (cur && Date.now() - lastSave > 4000) { lastSave = Date.now(); setPlace({ ...cur, t: audio.currentTime }); }
+    // Bijna aan het eind van het laatste stukje telt ook als geluisterd (bijvoorbeeld als iemand op stop drukt bij het slotzinnetje)
+    if (cur && Number.isFinite(d) && d - audio.currentTime < 8 && isLastPart() && !heard.has(cur.bookId) && bookOf(cur.bookId)?.series) setHeard(cur.bookId, true);
   });
   seek.addEventListener('input', () => { seeking = true; times[0].textContent = clock(seek.value); });
   seek.addEventListener('change', () => { audio.currentTime = Number(seek.value); seeking = false; });
@@ -547,10 +616,14 @@ export function mountVoorlezen(ctx) {
       if (b && b.parts?.[pl.part]) play({ bookId: b.id, part: pl.part }, pl.t > 3 ? pl.t - 2 : 0); else play({ bookId: q[0].id, part: 0 });
       return;
     }
-    const b = bookOf(el.closest('.vl-book')?.dataset.id); if (!b) return;
+    if (a === 'restart') { setHeard(books().filter(b => b.series === el.dataset.s).map(b => b.id), false); toast('De verhalen beginnen weer bij 1'); return; }
+    const b = bookOf(el.closest('[data-id]')?.dataset.id); if (!b) return;
+    if (a === 'heard') { setHeard(b.id, !heard.has(b.id)); return; }
     if (a === 'play') playBook(b);
     if (a === 'open') { if (kid) playBook(b); else openBook(b); }
   });
 
+  loadHeard();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadHeard(); });
   return { render, refresh: () => { document.querySelector('.vl-sheet')?._draw?.(); } };
 }

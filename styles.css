@@ -1179,3 +1179,37 @@ dialog{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling
 #view-meer .tile[data-v=bonnetjes]{--ta:#4fd6c6;--tb:#17a99a}
 #view-meer .tile[data-v=documenten]{--ta:#5b8fd8;--tb:#1d4e89}
 #view-meer .tile[data-v=financieel]{--ta:#72cf86;--tb:#2e9a57}
+
+/* Avondverhalen in Luisterboeken (versie 128): verhaal van vanavond en de lijst met groene vinkjes */
+.vl-serie{margin:0 0 18px}
+.vl-tonight{background:var(--card);border-radius:18px;overflow:hidden;border-bottom:4px solid var(--blue);margin-bottom:10px}
+.vl-tonight.on{border-bottom-color:var(--terra);box-shadow:0 0 0 2px var(--terra)}
+.vl-t-cover{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;background:var(--bg);cursor:pointer}
+.vl-t-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.vl-t-cover .vl-playicon{width:64px;height:64px;right:12px;bottom:12px}
+.vl-t-cover .vl-playicon svg{width:32px;height:32px}
+.vl-t-txt{padding:10px 14px 12px}
+.vl-t-txt b{display:block;font-size:19px;line-height:1.25;margin:2px 0}
+.vl-t-txt small{display:block;color:var(--mut);font-size:13px}
+.vl-t-txt small:first-child{color:var(--blue);font-weight:700;font-size:14px}
+.vl-alldone{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:10px;text-align:center;margin-bottom:10px}
+.vl-serie details{background:var(--card);border-radius:16px;padding:4px 10px}
+.vl-serie summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;cursor:pointer;font-size:16px}
+.vl-serie summary span{color:var(--mut);font-size:14px}
+.vl-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.vl-row{display:flex;align-items:center;gap:6px;border-radius:12px;background:var(--bg)}
+.vl-row.now{box-shadow:inset 0 0 0 2px var(--blue)}
+.vl-row.on{box-shadow:inset 0 0 0 2px var(--terra)}
+.vl-r-play{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:6px;text-align:left;color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
+.vl-r-nr{flex:none;width:24px;text-align:center;color:var(--mut);font-weight:700;font-variant-numeric:tabular-nums}
+.vl-r-thumb{flex:none;width:64px;height:36px;border-radius:6px;overflow:hidden;background:var(--card);display:grid;place-items:center;color:var(--blue)}
+.vl-r-thumb img{width:100%;height:100%;object-fit:cover}
+.vl-r-thumb svg{width:20px;height:20px}
+.vl-r-txt{min-width:0}
+.vl-r-txt b{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.vl-r-txt small{display:block;color:var(--mut);font-size:12px}
+.vl-r-check{flex:none;width:44px;height:44px;margin-right:6px;border-radius:50%;border:2px solid var(--mut);background:transparent;color:#fff;font-size:22px;font-weight:800;display:grid;place-items:center;cursor:pointer}
+.vl-row.heard .vl-r-check{background:var(--ok);border-color:var(--ok)}
+.vl-row.heard .vl-r-txt b{color:var(--mut)}
+.vl-row .vl-edit{margin:0 6px 0 0}
+.vl-h{font-size:18px;margin:18px 2px 10px}
