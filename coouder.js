@@ -90,7 +90,8 @@ export function micButton(ta, toast) {
   wrap.innerHTML = `<button type="button" class="btn co-micbtn">🎙️ Inspreken</button>
     <div class="co-tools"><button type="button" class="btn" data-t="nl">↵ Nieuwe regel</button><button type="button" class="btn" data-t="tidy">✨ Netjes maken</button><button type="button" class="btn" data-t="undo" hidden>↩ Terug</button></div>
     <small class="co-mictip">Zeg "nieuwe regel" voor een enter. Elke keer dat je opnieuw inspreekt, begint ook een nieuwe regel.</small>`;
-  ta.insertAdjacentElement('afterend', wrap);
+  // Buiten het label zetten: anders springt een tik op de knoppen of het lijstje naar het tekstvak
+  (ta.closest('label') || ta).insertAdjacentElement('afterend', wrap);
   const btn = wrap.querySelector('.co-micbtn'), tip = wrap.querySelector('small'), undo = wrap.querySelector('[data-t="undo"]');
   const hint = () => { tip.textContent = 'Tik in het tekstvak en dan op het microfoontje 🎤 op je toetsenbord. Zeg "nieuwe regel" voor een enter.'; ta.focus(); };
   let rec = null, base = '', before = null;
@@ -411,11 +412,11 @@ export function mountCoouder(ctx) {
     });
     const ta = document.querySelector('#f-body');
     if (ta) {
-      ta.rows = 8; ta.placeholder = 'Bijv. Zoë sliep slecht, heeft morgen gym. Sven moet zijn leesboek nog afmaken.';
+      ta.rows = 5; ta.placeholder = 'Bijv. Zoë sliep slecht, heeft morgen gym. Sven moet zijn leesboek nog afmaken.';
       stopMic = micButton(ta, toast);
       // Spraakbericht onder de tekst; opnemen zet het inspreken-als-tekst stil (één microfoon tegelijk)
       const box = document.createElement('div'); box.className = 'co-memobox';
-      ta.parentElement.parentElement.querySelector('.co-mic')?.insertAdjacentElement('afterend', box) || ta.insertAdjacentElement('afterend', box);
+      ta.closest('form').querySelector('.co-mic').insertAdjacentElement('afterend', box);
       memo = voiceMemo(box, { toast, beforeStart: () => stopMic(), existing: o.audio ? { dur: o.audio_dur, url: () => signed(o.audio) } : null });
       // Daaronder het lijstje en de foto's
       const lb = document.createElement('div'); lb.className = 'co-listbox'; box.insertAdjacentElement('afterend', lb);
