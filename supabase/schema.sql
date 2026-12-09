@@ -683,6 +683,16 @@ create policy "overdracht: gezin schrijven" on storage.objects for insert to aut
 drop policy if exists "overdracht: gezin verwijderen" on storage.objects;
 create policy "overdracht: gezin verwijderen" on storage.objects for delete to authenticated using (bucket_id = 'overdracht' and (select public.mag_app('gezin')));
 
+-- Co-ouderschap: foto's en een lijstje bij een overdracht (versie 119)
+alter table public.coouder_overdracht add column if not exists photos jsonb not null default '[]'::jsonb;  -- paden in bucket 'overdracht', foto/<uuid>.jpg
+alter table public.coouder_overdracht add column if not exists items jsonb not null default '[]'::jsonb;   -- [{ text, where: ''|appartement|huis, done }]
+alter table public.coouder_overdracht drop constraint if exists coouder_overdracht_iets_check;
+alter table public.coouder_overdracht add constraint coouder_overdracht_iets_check
+  check (length(body) >= 1 or audio is not null or jsonb_array_length(photos) > 0 or jsonb_array_length(items) > 0);
+-- Bucket 'overdracht' mag nu ook foto's bevatten
+update storage.buckets set allowed_mime_types = array['audio/mp4', 'audio/aac', 'audio/mpeg', 'audio/webm', 'audio/ogg', 'audio/wav', 'image/jpeg', 'image/png', 'image/heic', 'image/webp']
+where id = 'overdracht';
+
 -- ---------- Voorlezen: zelf ingesproken boeken voor de kinderen ----------
 -- Per boek een titel, wie het voorleest, een foto van de kaft en één of meer opnames (stukjes/hoofdstukken) in `parts`.
 -- Kaft en geluid staan in de private bucket 'voorlezen' onder <boek-id>/. Gedeeld met het gezin; tonen en afspelen via tijdelijke links.

@@ -185,6 +185,73 @@ export function voiceMemo(box, { toast, existing = null, beforeStart = () => {} 
   return { state: st, stop, busy: () => !!mr, cancel: () => { if (mr) { mr.onstop = null; try { mr.stop(); } catch {} mr = null; } stopTracks(); } };
 }
 
+// Foto's bij een overdracht: verkleind tot max 1600 px JPEG, in bucket 'overdracht' onder foto/<uuid>.jpg
+const PLACES = { '': 'Algemeen', appartement: 'Appartement', huis: 'Huis' };
+async function shrinkPhoto(file, max = 1600) {
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+    if (blob) return blob;
+  } catch { /* origineel gebruiken */ }
+  return file;
+}
+function photoBox(box, { esc, toast, existing = [], urls }) {
+  const st = { keep: existing.slice(), add: [] };
+  const draw = async () => {
+    const old = st.keep.length ? await urls(st.keep) : {};
+    box.innerHTML = `<b class="co-sub">📷 Foto's</b>
+      <div class="co-thumbs">${st.keep.map((p, i) => `<span class="co-thumb"><img src="${esc(old[p] || '')}" alt=""><button type="button" data-p="del-old" data-i="${i}" aria-label="Foto weghalen">×</button></span>`).join('')}
+      ${st.add.map((a, i) => `<span class="co-thumb"><img src="${a.url}" alt=""><button type="button" data-p="del-new" data-i="${i}" aria-label="Foto weghalen">×</button></span>`).join('')}</div>
+      <label class="btn co-addphoto">＋ Foto toevoegen<input type="file" accept="image/*" multiple hidden></label>`;
+    box.querySelector('input').onchange = async e => {
+      const files = [...e.target.files].slice(0, 10 - st.keep.length - st.add.length);
+      for (const f of files) { const blob = await shrinkPhoto(f); if (blob.size > 5 * 1048576) { toast('Foto te groot'); continue; } st.add.push({ blob, url: URL.createObjectURL(blob) }); }
+      draw();
+    };
+  };
+  box.onclick = e => {
+    const b = e.target.closest('[data-p]'); if (!b) return;
+    if (b.dataset.p === 'del-old') st.keep.splice(+b.dataset.i, 1);
+    if (b.dataset.p === 'del-new') { URL.revokeObjectURL(st.add[+b.dataset.i].url); st.add.splice(+b.dataset.i, 1); }
+    draw();
+  };
+  draw();
+  return st;
+}
+// Lijstje: wat moet er gedaan of gehaald worden, per plek (Appartement / Huis / Algemeen). Afvinken kan later in de lijst.
+function listBox(box, { esc, items = [] }) {
+  const st = { items: items.map(x => ({ ...x })) };
+  const draw = () => {
+    box.innerHTML = `<b class="co-sub">☑️ Lijstje (doen of meenemen)</b>
+      ${st.items.map((x, i) => `<div class="co-li"><span>${x.where ? `<em>${esc(PLACES[x.where] || '')}</em> ` : ''}${esc(x.text)}</span><button type="button" data-l="del" data-i="${i}" aria-label="Weghalen">×</button></div>`).join('')}
+      <div class="co-liadd"><input type="text" placeholder="Bijv. gymtas ophalen" maxlength="120" autocomplete="off">
+        <select aria-label="Waar">${Object.entries(PLACES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <button type="button" class="btn" data-l="add">＋</button></div>`;
+    const inp = box.querySelector('input');
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+  };
+  const add = () => {
+    const inp = box.querySelector('input'), sel = box.querySelector('select'), t = inp.value.trim(); if (!t) return;
+    const where = sel.value; st.items.push({ text: t.slice(0, 120), where, done: false });
+    draw(); const i2 = box.querySelector('input'); box.querySelector('select').value = where; i2.focus();
+  };
+  box.onclick = e => {
+    const b = e.target.closest('[data-l]'); if (!b) return;
+    if (b.dataset.l === 'add') add();
+    if (b.dataset.l === 'del') { st.items.splice(+b.dataset.i, 1); draw(); }
+  };
+  draw();
+  // Wat nog in het invulveld staat telt ook mee bij Opslaan
+  st.pending = () => { const t = box.querySelector('input')?.value.trim(); return t ? [{ text: t.slice(0, 120), where: box.querySelector('select').value, done: false }] : []; };
+  return st;
+}
+
 // ctx: { root, sb, esc, run, toast, openDialog, load, getItems, isMissing, getOverdracht, ovMissing }
 export function mountCoouder(ctx) {
   const { root, sb, esc, run, toast } = ctx;
@@ -260,20 +327,43 @@ export function mountCoouder(ctx) {
     const items = (ctx.getOverdracht?.() || []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
     const show = ovAll ? items : items.slice(0, 3);
     ov.innerHTML = `<div class="co-why co-ov"><b>📝 Overdracht</b>
-      <p>Wat speelt er, wat is er gebeurd? Spreek het in voor de ander: als tekst, als spraakbericht of allebei.</p>
-      <button class="btn co-ovnew" data-act="ov-new">🎙️ Overdracht inspreken</button>
+      <p>Wat speelt er, wat is er gebeurd? Als tekst, spraakbericht, lijstje of met foto's.</p>
+      <button class="btn co-ovnew" data-act="ov-new">＋ Nieuwe overdracht</button>
       ${ctx.ovMissing?.() ? '<p class="empty">Overdrachten kunnen nog niet bewaard worden: de tabel staat nog niet in de database.</p>' : ''}
       ${show.map(o => `<div class="co-ovitem ${o.author === 'frans' ? 'co-f' : 'co-s'}">
         <button class="co-ovtext" data-act="ov-edit" data-id="${esc(o.id)}"><small><b>${esc(PARENTS[o.author] || '')}</b> · ${esc(when(o))}</small>${o.body ? `<span>${esc(o.body)}</span>` : ''}</button>
+        ${(o.items || []).length ? `<div class="co-ovlist">${Object.keys(PLACES).filter(w => o.items.some(x => (x.where || '') === w)).map(w => `${w ? `<small>${esc(PLACES[w])}</small>` : ''}${o.items.map((x, i) => (x.where || '') === w ? `<button class="co-tick${x.done ? ' done' : ''}" data-act="ov-tick" data-id="${esc(o.id)}" data-i="${i}" aria-pressed="${!!x.done}"><i>${x.done ? '✓' : ''}</i>${esc(x.text)}</button>` : '').join('')}`).join('')}</div>` : ''}
+        ${(o.photos || []).length ? `<div class="co-thumbs co-ovphotos">${o.photos.map(p => `<button class="co-thumb" data-act="ov-photo" data-p="${esc(p)}"><img data-src="${esc(p)}" alt="Foto"></button>`).join('')}</div>` : ''}
         ${o.audio ? `<div class="co-ovplay"><button class="btn" data-act="ov-play" data-id="${esc(o.id)}">▶︎ Beluister${o.audio_dur ? ` (${mmss(o.audio_dur)})` : ''}</button></div>` : ''}</div>`).join('')}
       ${items.length > 3 ? `<button class="linkbtn" data-act="ov-all">${ovAll ? 'Minder tonen' : `Alle overdrachten (${items.length})`}</button>` : ''}</div>`;
+    fillPhotos();
+  }
+  // Tijdelijke links voor foto's, 50 minuten bewaard zodat de lijst niet bij elke render opnieuw vraagt
+  const urlCache = new Map();
+  async function photoUrls(paths) {
+    const now = Date.now(), need = paths.filter(p => !(urlCache.get(p)?.exp > now));
+    if (need.length) {
+      const { data } = await sb.storage.from(OV_BUCKET).createSignedUrls(need, 3600).catch(() => ({}));
+      (data || []).forEach(d => { if (d.signedUrl) urlCache.set(d.path, { url: d.signedUrl, exp: now + 3000e3 }); });
+    }
+    return Object.fromEntries(paths.map(p => [p, urlCache.get(p)?.url || '']));
+  }
+  async function fillPhotos() {
+    const imgs = [...ov.querySelectorAll('img[data-src]')]; if (!imgs.length) return;
+    const u = await photoUrls([...new Set(imgs.map(i => i.dataset.src))]);
+    imgs.forEach(i => { if (u[i.dataset.src]) i.src = u[i.dataset.src]; });
+  }
+  function showPhoto(url) {
+    const d = document.createElement('div'); d.className = 'co-lightbox';
+    d.innerHTML = `<img src="${esc(url)}" alt="Foto"><button class="btn" aria-label="Sluiten">✕ Sluiten</button>`;
+    d.onclick = () => d.remove(); document.body.append(d);
   }
   function editOv(o = {}) {
     if (ctx.ovMissing?.()) { toast('De database is nog niet klaar voor overdrachten'); return; }
     const rows = ctx.isMissing() ? [] : ctx.getItems(), t0 = today();
     // Standaard: wie de kinderen vanochtend had (op een wisseldag is dat wie ze afgeeft)
     const def = o.author || morning(t0, rows) || who(t0, rows) || 'frans';
-    let stopMic = () => {}, memo = null;
+    let stopMic = () => {}, memo = null, pics = null, lst = null;
     const signed = async path => { const { data } = await sb.storage.from(OV_BUCKET).createSignedUrl(path, 600).catch(() => ({})); return data?.signedUrl || null; };
     ctx.openDialog({
       title: o.id ? 'Overdracht' : 'Nieuwe overdracht',
@@ -285,9 +375,23 @@ export function mountCoouder(ctx) {
         stopMic();
         if (memo?.busy()) { toast('Tik eerst op Klaar met opnemen'); return false; }
         const ms = memo?.state || {}, body = (v.body || '').slice(0, 4000);
-        if (!body && !ms.blob && !(ms.keepOld && o.audio)) { toast('Spreek eerst iets in of typ een paar woorden'); return false; }
+        const list = lst ? [...lst.items, ...lst.pending()] : (o.items || []);
+        const nPhotos = pics ? pics.keep.length + pics.add.length : (o.photos || []).length;
+        if (!body && !ms.blob && !(ms.keepOld && o.audio) && !list.length && !nPhotos) { toast('Spreek iets in, typ iets, of zet er een foto of lijstje bij'); return false; }
         const author = Object.keys(PARENTS).find(k => PARENTS[k] === v.author) || def;
         const row = { author, body, updated_at: new Date().toISOString() };
+        if (lst && (list.length || (o.items || []).length)) row.items = list;
+        // Nieuwe foto's uploaden; weggehaalde foto's pas na het opslaan verwijderen
+        const newPaths = [];
+        if (pics) {
+          for (const a of pics.add) {
+            const path = `foto/${crypto.randomUUID()}.jpg`;
+            const { error } = await sb.storage.from(OV_BUCKET).upload(path, a.blob, { contentType: 'image/jpeg' });
+            if (error) { if (newPaths.length) sb.storage.from(OV_BUCKET).remove(newPaths); toast('Foto opslaan mislukt: ' + error.message); return false; }
+            newPaths.push(path);
+          }
+          if (newPaths.length || pics.keep.length !== (o.photos || []).length) row.photos = [...pics.keep, ...newPaths];
+        }
         // Nieuwe opname eerst uploaden; de oude pas weghalen als alles gelukt is
         if (ms.blob) {
           const at = audioType(ms.blob) || { type: 'audio/mp4', ext: 'm4a' };
@@ -297,12 +401,13 @@ export function mountCoouder(ctx) {
           row.audio = path; row.audio_dur = ms.secs;
         } else if (!ms.keepOld && o.audio) { row.audio = null; row.audio_dur = null; }
         const ok = await run(o.id ? sb.from('coouder_overdracht').update(row).eq('id', o.id) : sb.from('coouder_overdracht').insert(row), 'Overdracht bewaard');
-        if (!ok) { if (row.audio) sb.storage.from(OV_BUCKET).remove([row.audio]); return ok; }
+        if (!ok) { const rm = [...newPaths, ...(row.audio ? [row.audio] : [])]; if (rm.length) sb.storage.from(OV_BUCKET).remove(rm); return ok; }
         if (o.audio && row.audio !== undefined && row.audio !== o.audio) sb.storage.from(OV_BUCKET).remove([o.audio]);
+        const gone = (o.photos || []).filter(p => row.photos && !row.photos.includes(p)); if (gone.length) sb.storage.from(OV_BUCKET).remove(gone);
         await ctx.load('coouder_overdracht'); render();
         return ok;
       },
-      onDelete: o.id ? async () => { stopMic(); memo?.cancel(); if (await run(sb.from('coouder_overdracht').delete().eq('id', o.id), 'Verwijderd')) { if (o.audio) sb.storage.from(OV_BUCKET).remove([o.audio]); await ctx.load('coouder_overdracht'); render(); } } : null
+      onDelete: o.id ? async () => { stopMic(); memo?.cancel(); if (await run(sb.from('coouder_overdracht').delete().eq('id', o.id), 'Verwijderd')) { const rm = [...(o.audio ? [o.audio] : []), ...(o.photos || [])]; if (rm.length) sb.storage.from(OV_BUCKET).remove(rm); await ctx.load('coouder_overdracht'); render(); } } : null
     });
     const ta = document.querySelector('#f-body');
     if (ta) {
@@ -312,6 +417,11 @@ export function mountCoouder(ctx) {
       const box = document.createElement('div'); box.className = 'co-memobox';
       ta.parentElement.parentElement.querySelector('.co-mic')?.insertAdjacentElement('afterend', box) || ta.insertAdjacentElement('afterend', box);
       memo = voiceMemo(box, { toast, beforeStart: () => stopMic(), existing: o.audio ? { dur: o.audio_dur, url: () => signed(o.audio) } : null });
+      // Daaronder het lijstje en de foto's
+      const lb = document.createElement('div'); lb.className = 'co-listbox'; box.insertAdjacentElement('afterend', lb);
+      lst = listBox(lb, { esc, items: o.items || [] });
+      const pb = document.createElement('div'); pb.className = 'co-photobox'; lb.insertAdjacentElement('afterend', pb);
+      pics = photoBox(pb, { esc, toast, existing: o.photos || [], urls: photoUrls });
       ta.closest('dialog')?.addEventListener('close', () => { stopMic(); memo?.cancel(); }, { once: true });
     }
   }
@@ -362,6 +472,14 @@ export function mountCoouder(ctx) {
       month = m; render(); return;
     }
     if (act === 'ov-new') { editOv(); return; }
+    if (act === 'ov-photo') { const u = urlCache.get(el.dataset.p)?.url; if (u) showPhoto(u); return; }
+    if (act === 'ov-tick') {
+      const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (!o) return;
+      const items = (o.items || []).map((x, i) => i === +el.dataset.i ? { ...x, done: !x.done } : x);
+      o.items = items; render();   // meteen tonen, daarna opslaan
+      run(sb.from('coouder_overdracht').update({ items }).eq('id', o.id)).then(ok => { if (!ok) ctx.load('coouder_overdracht').then(render); });
+      return;
+    }
     if (act === 'ov-play') {
       const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (!o?.audio) return;
       el.disabled = true;
