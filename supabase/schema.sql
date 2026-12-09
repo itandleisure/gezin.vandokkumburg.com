@@ -768,3 +768,8 @@ drop policy if exists "gezin of luisteren" on public.read_heard;
 create policy "gezin of luisteren" on public.read_heard for all to authenticated
   using ((select public.mag_app('gezin')) or (select public.mag_app('luisteren')))
   with check ((select public.mag_app('gezin')) or (select public.mag_app('luisteren')));
+
+-- ---------- Luisterboeken: tekst en plaatjes bij een verhaal (versie 129) ----------
+-- verhaal = { alineas: [tekst per alinea], plaatjes: [{ vanaf: alinea-index, pad: pad in bucket 'voorlezen' }], tijden?: [startseconde per alinea] }
+-- Zonder tijden verdeelt de app de duur van het stukje naar de lengte van de alinea's. Leeg = gewoon de kaft.
+alter table public.read_books add column if not exists verhaal jsonb;
