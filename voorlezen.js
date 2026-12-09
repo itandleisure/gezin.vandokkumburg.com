@@ -6,6 +6,9 @@
 // Niet in Cache Storage, want updates.js wist bij een nieuwe versie alle caches. Bewaarde bestanden worden ook online gebruikt.
 // Data: tabel `read_books` (`parts` jsonb [{ path, name, dur }], `cover`, `position`), bestanden in de private bucket `voorlezen`
 // onder <boek-id>/. Afspelen via tijdelijke links. Waar je gebleven was staat per toestel in localStorage (`voorlezen-plek`).
+// Verhaalpagina (versie 129): heeft een boek `verhaal` ({ alineas, plaatjes: [{ vanaf, pad }], tijden? }), dan opent een tik op de kaft
+// een scherm met een groot plaatje dat meewisselt met het verhaal en de tekst die meeloopt (huidige alinea gemarkeerd, tik = daarheen).
+// Zonder `tijden` wordt de duur verdeeld naar de lengte van de alinea's (`alineaTijden()`).
 
 const BUCKET = 'voorlezen';
 const MAX_MB = 50;                  // per bestand, het maximum van het gratis Supabase-plan
@@ -61,6 +64,35 @@ export function prevSpot(books, bookId, part) {
   return null;
 }
 
+// Verhaal bij een boek: tekst per alinea en plaatjes die vanaf een alinea in beeld komen
+export function verhaalVan(b) {
+  const v = b?.verhaal;
+  return v && Array.isArray(v.alineas) && v.alineas.length ? v : null;
+}
+// Alle bestanden van een boek (kaft, plaatjes bij het verhaal, opnames), voor bewaren en verwijderen
+export function bestanden(b) {
+  const v = verhaalVan(b);
+  return [...new Set([b.cover, ...(v?.plaatjes || []).map(x => x.pad), ...(b.parts || []).map(p => p.path)].filter(Boolean))];
+}
+// Startseconde per alinea. Met `tijden` uit de database die, anders naar verhouding van de lengte van de tekst
+// (plus een vaste pauze per alinea, want tussen alinea's laat de voorlezer een stilte).
+export function alineaTijden(v, dur) {
+  const n = v.alineas.length;
+  if (Array.isArray(v.tijden) && v.tijden.length === n) return v.tijden.map(Number);
+  const w = v.alineas.map(a => String(a).length + 30), som = w.reduce((x, y) => x + y, 0) || 1;
+  let t = 0;
+  return w.map(x => { const s = t; t += x / som * (dur || 0); return s; });
+}
+export function alineaOp(tijden, t) {
+  let i = 0;
+  while (i + 1 < tijden.length && tijden[i + 1] <= t + 0.25) i++;
+  return i;
+}
+export function plaatjeBij(v, i) {
+  const pl = (v.plaatjes || []).filter(p => p.pad && Number(p.vanaf) <= i).sort((a, b) => a.vanaf - b.vanaf);
+  return pl.length ? pl[pl.length - 1].pad : null;
+}
+
 // Kaft verkleinen naar JPEG (ook HEIC van de iPhone). Lukt het niet, dan het origineel.
 async function shrink(file) {
   try {
@@ -112,7 +144,7 @@ export function mountVoorlezen(ctx) {
   const urls = new Map();   // pad -> { url, exp }
   const local = new Set();  // paden die op dit toestel staan
   idbKeys().then(k => { k.forEach(x => local.add(x)); if (k.length) render(); });
-  const onPhone = b => [b.cover, ...(b.parts || []).map(p => p.path)].filter(Boolean).every(p => local.has(p)) && (b.parts || []).length > 0;
+  const onPhone = b => bestanden(b).every(p => local.has(p)) && (b.parts || []).length > 0;
   async function signed(paths, secs = 3600) {
     const now = Date.now();
     // Eerst wat op de telefoon staat (blob-link, verloopt niet)
@@ -280,6 +312,7 @@ export function mountVoorlezen(ctx) {
       await start(src);
     }
     showBar(b, p, get(b.cover));
+    if (story) openStory(b);
     setPlace({ bookId: cur.bookId, part: cur.part, t });
     render();
     haalVolgendeOp();
@@ -305,7 +338,7 @@ export function mountVoorlezen(ctx) {
   }
   function stop() {
     audio.pause(); audio.removeAttribute('src'); audio.load();
-    cur = null; bar.hidden = true; document.body.classList.remove('vl-playing'); render();
+    cur = null; bar.hidden = true; document.body.classList.remove('vl-playing'); render(); syncStory(true);
   }
   const books4queue = () => books().filter(b => (b.parts || []).length);
   function next(auto) {
@@ -327,6 +360,7 @@ export function mountVoorlezen(ctx) {
     b.innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE; b.setAttribute('aria-label', audio.paused ? 'Afspelen' : 'Pauze');
     root.querySelectorAll('.vl-book, .vl-tonight').forEach(el => { const i = el.querySelector('.vl-playicon'); if (i) i.innerHTML = cur && el.dataset.id === cur.bookId && !audio.paused ? ICON_PAUSE : ICON_PLAY; });
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = cur ? (audio.paused ? 'paused' : 'playing') : 'none';
+    syncStory();
   }
   audio.addEventListener('play', syncPlay);
   audio.addEventListener('pause', () => { syncPlay(); if (cur) setPlace({ ...cur, t: audio.currentTime }); });
@@ -338,6 +372,7 @@ export function mountVoorlezen(ctx) {
     if (cur && Date.now() - lastSave > 4000) { lastSave = Date.now(); setPlace({ ...cur, t: audio.currentTime }); }
     // Bijna aan het eind van het laatste stukje telt ook als geluisterd (bijvoorbeeld als iemand op stop drukt bij het slotzinnetje)
     if (cur && Number.isFinite(d) && d - audio.currentTime < 8 && isLastPart() && !heard.has(cur.bookId) && bookOf(cur.bookId)?.series) setHeard(cur.bookId, true);
+    syncStory();
   });
   seek.addEventListener('input', () => { seeking = true; times[0].textContent = clock(seek.value); });
   seek.addEventListener('change', () => { audio.currentTime = Number(seek.value); seeking = false; });
@@ -364,9 +399,106 @@ export function mountVoorlezen(ctx) {
     else play({ bookId: b.id, part: 0 });
   }
 
+  // ---------- Verhaalpagina: groot plaatje dat meewisselt en de tekst die meeloopt ----------
+  let story = null;   // { id, el, i (huidige alinea), pad (huidig plaatje) }
+  function openStory(b) {
+    if (!b) return;
+    if (story && story.id === b.id) { syncStory(true); return; }
+    const v = verhaalVan(b), ov = story?.el || document.createElement('div');
+    if (!story) {
+      ov.className = 'vl-story'; ov.setAttribute('role', 'dialog');
+      document.body.appendChild(ov); document.body.classList.add('vl-story-open');
+      ov.addEventListener('click', storyClick);
+    }
+    ov.setAttribute('aria-label', b.title);
+    story = { id: b.id, el: ov, i: -1, pad: null };
+    const all = rij(b), nr = all.findIndex(x => x.id === b.id), volg = all[nr + 1];
+    ov.innerHTML = `<div class="vl-st-wrap">
+      <header class="vl-st-head"><button class="vl-st-x" data-v="close" aria-label="Terug naar de boekenplank">${ICON_X}</button>
+        <div><b>${esc(b.title)}</b><small>${[b.series && nr >= 0 ? `Verhaal ${nr + 1} van ${all.length}` : '', b.reader && 'Voorgelezen door ' + b.reader].filter(Boolean).map(esc).join(' · ')}</small></div></header>
+      <div class="vl-st-pic"><img alt="" class="a"><img alt="" class="b"></div>
+      <div class="vl-st-ctrl">
+        <input type="range" class="vl-st-seek" min="0" max="100" step="1" value="0" aria-label="Positie in het verhaal">
+        <div class="vl-st-btns"><button class="mini" data-v="back" aria-label="15 seconden terug">${ICON_BACK15}</button>
+          <button class="vl-st-play" data-v="toggle" aria-label="Afspelen">${ICON_PLAY}</button>
+          <button class="mini" data-v="next" aria-label="Volgende verhaal"${volg ? '' : ' disabled'}>${ICON_NEXT}</button></div>
+      </div>
+      <div class="vl-st-text">${v ? v.alineas.map((a, k) => `<p data-k="${k}"${k === 0 ? ' class="titel"' : ''}>${esc(a)}</p>`).join('')
+        : `<p class="mut vl-st-geen">Bij dit boek staat nog geen tekst. Luister maar lekker!</p>`}
+        ${volg ? `<button class="vl-st-volg" data-v="volg"><span>Volgende verhaal</span><b>${esc(volg.title)}</b><i>${ICON_PLAY}</i></button>` : ''}</div>
+    </div>`;
+    const seekEl = ov.querySelector('.vl-st-seek');
+    seekEl.addEventListener('input', () => { story && (story.seeking = true); });
+    seekEl.addEventListener('change', () => { if (cur && cur.bookId === b.id) audio.currentTime = Number(seekEl.value); if (story) story.seeking = false; });
+    // Alle plaatjes van dit verhaal alvast ophalen, dan wisselen ze zonder wachten
+    const paden = [...new Set([b.cover, ...(v?.plaatjes || []).map(x => x.pad)].filter(Boolean))];
+    signed(paden, 6 * 3600).then(() => { (v?.plaatjes || []).forEach(x => { const u = klaarUrl(x.pad); if (u) { const im = new Image(); im.src = u; } }); syncStory(true); });
+    syncStory(true);
+  }
+  // De rij waar een boek in staat: de verhalen van dezelfde reeks, of anders de boeken op de plank
+  const rij = b => books4queue().filter(x => (x.series || '') === (b.series || ''));
+  function closeStory() {
+    if (!story) return;
+    story.el.remove(); story = null; document.body.classList.remove('vl-story-open');
+  }
+  // Tijd per alinea van het boek dat nu open staat (alleen voor het eerste stukje; een verhaal is één opname)
+  function storyTimes(b, v) {
+    const d = cur && cur.bookId === b.id && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Number(b.parts?.[0]?.dur) || 0;
+    return alineaTijden(v, d);
+  }
+  function syncStory(force) {
+    if (!story) return;
+    const b = bookOf(story.id); if (!b) return;
+    const el = story.el, v = verhaalVan(b), mine = cur && cur.bookId === b.id && cur.part === 0;
+    const pb = el.querySelector('.vl-st-play');
+    if (pb) { const on = cur && cur.bookId === b.id && !audio.paused; pb.innerHTML = on ? ICON_PAUSE : ICON_PLAY; pb.setAttribute('aria-label', on ? 'Pauze' : 'Afspelen'); }
+    const d = audio.duration, sk = el.querySelector('.vl-st-seek');
+    if (sk && mine && !story.seeking && Number.isFinite(d) && d > 0) { sk.max = Math.round(d); sk.value = Math.round(audio.currentTime); }
+    let i = 0;
+    if (v && mine) i = alineaOp(storyTimes(b, v), audio.currentTime);
+    else if (v && !(cur && cur.bookId === b.id)) i = 0;
+    else if (v) i = v.alineas.length - 1;
+    if (v && (force || i !== story.i)) {
+      story.i = i;
+      el.querySelectorAll('.vl-st-text p[data-k]').forEach(p => { const k = Number(p.dataset.k); p.classList.toggle('nu', k === i); p.classList.toggle('al', k < i); });
+      const nu = el.querySelector(`.vl-st-text p[data-k="${i}"]`);
+      if (nu && (mine || force)) nu.scrollIntoView({ block: 'center', behavior: force ? 'auto' : 'smooth' });
+    }
+    const pad = (v && plaatjeBij(v, Math.max(0, i))) || b.cover;
+    if (pad && (force || pad !== story.pad)) {
+      const u = klaarUrl(pad); if (!u) return;
+      story.pad = pad;
+      const pic = el.querySelector('.vl-st-pic'), [a, c] = pic.querySelectorAll('img'), voor = pic.classList.contains('toonb') ? c : a, achter = voor === a ? c : a;
+      if (voor.getAttribute('src') === u) return;
+      achter.onload = () => { pic.classList.toggle('toonb', achter === c); };
+      achter.src = u;
+      if (achter.complete && achter.naturalWidth) achter.onload();
+      if ('mediaSession' in navigator && mine && navigator.mediaSession.metadata) { try { navigator.mediaSession.metadata.artwork = [{ src: u, sizes: '1024x576', type: 'image/webp' }]; } catch {} }
+    }
+  }
+  function storyClick(e) {
+    const b = story && bookOf(story.id); if (!b) return;
+    const t = e.target.closest('[data-v]'), p = e.target.closest('.vl-st-text p[data-k]');
+    if (p && verhaalVan(b)) {
+      // Tik op een alinea: het verhaal springt daarheen
+      const k = Number(p.dataset.k), tijden = storyTimes(b, verhaalVan(b));
+      if (!(cur && cur.bookId === b.id && cur.part === 0)) play({ bookId: b.id, part: 0 }, tijden[k]); else { audio.currentTime = tijden[k] + 0.05; if (audio.paused) toggle(); }
+      return;
+    }
+    if (!t) return;
+    const a = t.dataset.v;
+    if (a === 'close') closeStory();
+    if (a === 'toggle') { if (cur && cur.bookId === b.id) toggle(); else playBook(b); }
+    if (a === 'back' && cur && cur.bookId === b.id) audio.currentTime = Math.max(0, audio.currentTime - 15);
+    if (a === 'next' || a === 'volg') {
+      const all = rij(b), volg = all[all.findIndex(x => x.id === b.id) + 1];
+      if (volg) play({ bookId: volg.id, part: 0 });
+    }
+  }
+
   // ---------- Bewaren op deze telefoon ----------
   async function keep(b, quiet) {
-    const paths = [b.cover, ...(b.parts || []).map(p => p.path)].filter(p => p && !local.has(p));
+    const paths = bestanden(b).filter(p => !local.has(p));
     let n = 0;
     for (const p of paths) {
       if (!quiet) toast(`${b.title}: bewaren ${++n} van ${paths.length}…`);
@@ -380,7 +512,7 @@ export function mountVoorlezen(ctx) {
     return true;
   }
   async function unkeep(b) {
-    for (const p of [b.cover, ...(b.parts || []).map(x => x.path)].filter(Boolean)) {
+    for (const p of bestanden(b)) {
       await idbDel(p).catch(() => {}); local.delete(p);
       const u = urls.get(p); if (u?.exp === Infinity) { URL.revokeObjectURL(u.url); urls.delete(p); }
     }
@@ -425,7 +557,7 @@ export function mountVoorlezen(ctx) {
         return true;
       },
       onDelete: b.id ? async () => {
-        const paths = [b.cover, ...(b.parts || []).map(p => p.path)].filter(Boolean);
+        const paths = bestanden(b);
         if (cur && cur.bookId === b.id) stop();
         if (await run(sb.from('read_books').delete().eq('id', b.id), 'Boek verwijderd') && paths.length) { await sb.storage.from(BUCKET).remove(paths); await forget(paths); }
         document.querySelector('.vl-sheet')?.remove();
@@ -482,6 +614,7 @@ export function mountVoorlezen(ctx) {
           : '<button class="btn primary" data-s="keep">📥 Bewaar op deze telefoon</button><small class="mut">Dan kunnen de kinderen ook zonder internet luisteren.</small>'}</div>` : ''}
         <div class="vl-s-foot">
           <button class="btn" data-s="edit">Titel, voorlezer of kaft</button>
+          ${verhaalVan(bk) ? '<button class="btn" data-s="story">📖 Verhaal met plaatjes</button>' : ''}
           <span class="vl-shelfmove"><button class="mini" data-s="sup" aria-label="Eerder op de plank"${i <= 0 ? ' disabled' : ''}>${ICON_UP}</button><small>Plek op de plank</small><button class="mini" data-s="sdown" aria-label="Later op de plank"${i >= all.length - 1 ? ' disabled' : ''}>${ICON_DOWN}</button></span>
         </div></div>`;
       covers(ov);
@@ -503,6 +636,7 @@ export function mountVoorlezen(ctx) {
       if (s === 'unkeep') { await unkeep(bk); toast('Van deze telefoon gehaald'); render(); draw(); }
       if (s === 'rec') startRec(bk, ov.querySelector('#vlRec'), draw);
       if (s === 'edit') editBook(bk, draw);
+      if (s === 'story') { ov.remove(); openStory(bk); }
       if (s === 'play') {
         if (cur && cur.bookId === bk.id && cur.part === k) toggle(); else await play({ bookId: bk.id, part: k });
         setTimeout(draw, 300);
@@ -613,17 +747,24 @@ export function mountVoorlezen(ctx) {
       const q = books4queue(); if (!q.length) { toast('Er is nog niets ingesproken'); return; }
       if (cur) { toggle(); return; }
       const pl = getPlace(); const b = pl && bookOf(pl.bookId);
-      if (b && b.parts?.[pl.part]) play({ bookId: b.id, part: pl.part }, pl.t > 3 ? pl.t - 2 : 0); else play({ bookId: q[0].id, part: 0 });
+      const go = b && b.parts?.[pl.part] ? b : q[0];
+      if (go === b) play({ bookId: b.id, part: pl.part }, pl.t > 3 ? pl.t - 2 : 0); else play({ bookId: go.id, part: 0 });
+      if (kid || verhaalVan(go)) openStory(go);
       return;
     }
     if (a === 'restart') { setHeard(books().filter(b => b.series === el.dataset.s).map(b => b.id), false); toast('De verhalen beginnen weer bij 1'); return; }
     const b = bookOf(el.closest('[data-id]')?.dataset.id); if (!b) return;
     if (a === 'heard') { setHeard(b.id, !heard.has(b.id)); return; }
-    if (a === 'play') playBook(b);
-    if (a === 'open') { if (kid) playBook(b); else openBook(b); }
+    if (a === 'play' || (a === 'open' && kid)) {
+      // Met een verhaal (of op de kinderpagina) opent de verhaalpagina; daar loopt het geluid gewoon door
+      if ((kid || verhaalVan(b)) && (b.parts || []).length) { if (!(cur && cur.bookId === b.id)) playBook(b); else if (audio.paused) toggle(); openStory(b); }
+      else playBook(b);
+    }
+    if (a === 'open' && !kid) openBook(b);
   });
 
   loadHeard();
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && story) closeStory(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadHeard(); });
   return { render, refresh: () => { document.querySelector('.vl-sheet')?._draw?.(); } };
 }

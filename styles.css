@@ -1213,3 +1213,53 @@ dialog{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling
 .vl-row.heard .vl-r-txt b{color:var(--mut)}
 .vl-row .vl-edit{margin:0 6px 0 0}
 .vl-h{font-size:18px;margin:18px 2px 10px}
+/* Luisterboeken: verhaalpagina met plaatjes die meewisselen en tekst die meeloopt (versie 129) */
+body.vl-story-open{overflow:hidden}
+body.vl-story-open .vl-player{display:none}
+.vl-story{position:fixed;inset:0;z-index:50;background:#0e1a30;color:#eef2f7;overflow:hidden}
+.vl-st-wrap{height:100%;max-width:900px;margin:0 auto;display:grid;grid-template-rows:auto auto auto minmax(0,1fr)}
+.vl-st-head{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+.vl-st-head>div{flex:1;min-width:0}
+.vl-st-head b{display:block;font-size:18px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vl-st-head small{display:block;font-size:13px;opacity:.75}
+.vl-st-x{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#ffffff1f;color:#fff;display:grid;place-items:center;cursor:pointer}
+.vl-st-x svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+.vl-st-pic{position:relative;aspect-ratio:16/9;margin:0 max(12px,env(safe-area-inset-left));border-radius:18px;overflow:hidden;background:#1a2a48;box-shadow:0 8px 30px #0008}
+.vl-st-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
+.vl-st-pic img[src]{opacity:1}
+.vl-st-pic img.b{opacity:0}
+.vl-st-pic.toonb img.b{opacity:1}
+.vl-st-pic.toonb img.a{opacity:0}
+.vl-st-ctrl{padding:6px max(16px,env(safe-area-inset-left)) 0}
+.vl-st-seek{width:100%;min-height:28px;margin:4px 0 0;padding:0;border:0;background:transparent;accent-color:#f08a62}
+.vl-st-btns{display:flex;align-items:center;justify-content:center;gap:28px;padding-bottom:4px}
+.vl-st-btns .mini{width:52px;height:52px;color:#fff}
+.vl-st-btns .mini svg{width:28px;height:28px}
+.vl-st-btns .mini[disabled]{opacity:.3}
+.vl-st-play{width:72px;height:72px;border-radius:50%;border:0;background:#f08a62;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 16px #0006}
+.vl-st-play svg{width:36px;height:36px;stroke:none}
+.vl-st-text{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px max(18px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));mask-image:linear-gradient(transparent,#000 18px)}
+.vl-st-text p{margin:0 0 4px;padding:8px 12px;border-radius:12px;font-size:20px;line-height:1.55;opacity:.6;border-left:4px solid transparent;cursor:pointer;transition:opacity .4s,background .4s}
+.vl-st-text p.titel{font-weight:800;font-size:22px}
+.vl-st-text p.al{opacity:.38}
+.vl-st-text p.nu{opacity:1;background:#ffffff14;border-left-color:#f08a62}
+.vl-st-geen{opacity:.75!important;cursor:default!important}
+.vl-st-volg{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;width:100%;margin-top:18px;padding:14px 16px;border:0;border-radius:16px;background:#f08a62;color:#fff;text-align:left;font:inherit;cursor:pointer}
+.vl-st-volg span{font-size:13px;opacity:.9}
+.vl-st-volg b{grid-column:1;font-size:17px;line-height:1.25}
+.vl-st-volg i{grid-column:2;grid-row:1/3;width:44px;height:44px;border-radius:50%;background:#fff3;display:grid;place-items:center}
+.vl-st-volg i svg{width:22px;height:22px;stroke:none}
+@media (prefers-reduced-motion:reduce){.vl-st-pic img,.vl-st-text p{transition:none}}
+/* Tablet of telefoon dwars: plaatje links, tekst rechts */
+@media (orientation:landscape) and (min-width:700px){
+  .vl-st-wrap{max-width:1400px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  .vl-st-head{grid-column:1/-1}
+  .vl-st-pic{grid-column:1;grid-row:2;align-self:start}
+  .vl-st-ctrl{grid-column:1;grid-row:3;align-self:start}
+  .vl-st-text{grid-column:2;grid-row:2/4}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .vl-st-head{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:4px}
+  .vl-st-pic{max-height:calc(100dvh - 170px);aspect-ratio:auto;height:calc(100dvh - 170px)}
+  .vl-st-text p{font-size:18px}
+}
