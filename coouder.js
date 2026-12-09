@@ -230,7 +230,7 @@ function listBox(box, { esc, items = [] }) {
   const st = { items: items.map(x => ({ ...x })) };
   const draw = () => {
     box.innerHTML = `<b class="co-sub">☑️ Lijstje (doen of meenemen)</b>
-      ${st.items.map((x, i) => `<div class="co-li"><span>${x.where ? `<em>${esc(PLACES[x.where] || '')}</em> ` : ''}${esc(x.text)}</span><button type="button" data-l="del" data-i="${i}" aria-label="Weghalen">×</button></div>`).join('')}
+      ${st.items.map((x, i) => `<div class="co-li"><span><em>${esc(PLACES[x.where || ''] || 'Algemeen')}</em> ${esc(x.text)}</span><button type="button" data-l="del" data-i="${i}" aria-label="Weghalen">×</button></div>`).join('')}
       <div class="co-liadd"><input type="text" placeholder="Bijv. gymtas ophalen" maxlength="120" autocomplete="off">
         <select aria-label="Waar">${Object.entries(PLACES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
         <button type="button" class="btn" data-l="add">＋</button></div>`;
@@ -334,7 +334,7 @@ export function mountCoouder(ctx) {
           <button class="co-ovedit" data-act="ov-edit" data-id="${esc(o.id)}">✎ Aanpassen</button></div>
         ${o.audio ? `<div class="co-ovplay"><button class="btn" data-act="ov-play" data-id="${esc(o.id)}">▶︎ Beluister${o.audio_dur ? ` (${mmss(o.audio_dur)})` : ''}</button></div>` : ''}
         ${o.body ? `<button class="co-ovtext" data-act="ov-edit" data-id="${esc(o.id)}"><span>${esc(o.body)}</span></button>` : ''}
-        ${(o.items || []).length ? `<div class="co-ovlist">${Object.keys(PLACES).filter(w => o.items.some(x => (x.where || '') === w)).map(w => `${w ? `<small>${esc(PLACES[w])}</small>` : ''}${o.items.map((x, i) => (x.where || '') === w ? `<button class="co-tick${x.done ? ' done' : ''}" data-act="ov-tick" data-id="${esc(o.id)}" data-i="${i}" aria-pressed="${!!x.done}"><i>${x.done ? '✓' : ''}</i>${esc(x.text)}</button>` : '').join('')}`).join('')}</div>` : ''}
+        ${(o.items || []).length ? `<div class="co-ovlist">${Object.keys(PLACES).filter(w => o.items.some(x => (x.where || '') === w)).map(w => `<small>${esc(PLACES[w])}</small>${o.items.map((x, i) => (x.where || '') === w ? `<button class="co-tick${x.done ? ' done' : ''}" data-act="ov-tick" data-id="${esc(o.id)}" data-i="${i}" aria-pressed="${!!x.done}"><i>${x.done ? '✓' : ''}</i>${esc(x.text)}</button>` : '').join('')}`).join('')}</div>` : ''}
         ${(o.photos || []).length ? `<div class="co-thumbs co-ovphotos">${o.photos.map(p => `<button class="co-thumb" data-act="ov-photo" data-p="${esc(p)}"><img data-src="${esc(p)}" alt="Foto"></button>`).join('')}</div>` : ''}
         <div class="co-ovfoot"><button class="btn${o.done_at ? '' : ' co-done'}" data-act="ov-done" data-id="${esc(o.id)}">${o.done_at ? '↩ Terugzetten' : '✓ Klaar, wegzetten'}</button></div></div>`;
     ov.innerHTML = `<div class="co-why co-ov"><b>📝 Overdracht</b>
