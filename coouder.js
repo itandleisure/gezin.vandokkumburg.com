@@ -336,9 +336,9 @@ export function mountCoouder(ctx) {
         ${o.body ? `<button class="co-ovtext" data-act="ov-edit" data-id="${esc(o.id)}"><span>${esc(o.body)}</span></button>` : ''}
         ${(o.items || []).length ? `<div class="co-ovlist">${Object.keys(PLACES).filter(w => o.items.some(x => (x.where || '') === w)).map(w => `<small>${esc(PLACES[w])}</small>${o.items.map((x, i) => (x.where || '') === w ? `<button class="co-tick${x.done ? ' done' : ''}" data-act="ov-tick" data-id="${esc(o.id)}" data-i="${i}" aria-pressed="${!!x.done}"><i>${x.done ? '✓' : ''}</i>${esc(x.text)}</button>` : '').join('')}`).join('')}</div>` : ''}
         ${(o.photos || []).length ? `<div class="co-thumbs co-ovphotos">${o.photos.map(p => `<button class="co-thumb" data-act="ov-photo" data-p="${esc(p)}"><img data-src="${esc(p)}" alt="Foto"></button>`).join('')}</div>` : ''}
-        <div class="co-ovfoot"><button class="btn${o.done_at ? '' : ' co-done'}" data-act="ov-done" data-id="${esc(o.id)}">${o.done_at ? '↩ Terugzetten' : '✓ Klaar, wegzetten'}</button></div></div>`;
+        <div class="co-ovfoot"><button class="btn${o.done_at ? '' : ' co-done'}" data-act="ov-done" data-id="${esc(o.id)}">${o.done_at ? '↩ Terugzetten' : '✓ Op afgerond zetten'}</button></div></div>`;
     ov.innerHTML = `<div class="co-why co-ov"><b>📝 Overdracht</b>
-      <p>Spreek in wat er speelt, met eventueel een kort tekstje, een lijstje of foto's. Is alles gedaan, tik dan op ✓ Klaar.</p>
+      <p>Spreek in wat er speelt, met eventueel een kort tekstje, een lijstje of foto's. Is alles gedaan, tik dan op ✓ Op afgerond zetten.</p>
       <button class="btn co-ovnew" data-act="ov-new">＋ Nieuwe overdracht</button>
       ${ctx.ovMissing?.() ? '<p class="empty">Overdrachten kunnen nog niet bewaard worden: de tabel staat nog niet in de database.</p>' : ''}
       ${show.map(card).join('')}
@@ -542,7 +542,7 @@ export function mountCoouder(ctx) {
       const o = (ctx.getOverdracht?.() || []).find(x => x.id === el.dataset.id); if (!o) return;
       const done_at = o.done_at ? null : new Date().toISOString();
       el.disabled = true;
-      run(sb.from('coouder_overdracht').update({ done_at }).eq('id', o.id), done_at ? 'Weggezet bij Afgerond' : 'Teruggezet').then(async ok => { if (ok) { await ctx.load('coouder_overdracht'); render(); } else el.disabled = false; });
+      run(sb.from('coouder_overdracht').update({ done_at }).eq('id', o.id), done_at ? 'Op afgerond gezet' : 'Teruggezet').then(async ok => { if (ok) { await ctx.load('coouder_overdracht'); render(); } else el.disabled = false; });
       return;
     }
     if (act === 'ov-tick') {
