@@ -1192,6 +1192,13 @@ dialog{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling
 .vl-t-txt b{display:block;font-size:19px;line-height:1.25;margin:2px 0}
 .vl-t-txt small{display:block;color:var(--mut);font-size:13px}
 .vl-t-txt small:first-child{color:var(--blue);font-weight:700;font-size:14px}
+.vl-tonight.klaar{border-bottom-color:var(--ok)}
+.vl-tonight.klaar .vl-t-txt small:first-child{color:var(--ok)}
+.vl-t-morgen{margin:8px 0 0;font-size:15px;line-height:1.4}
+.vl-t-morgen.mut{font-size:13px}
+.vl-t-extra{margin-top:10px}
+.vl-row.dicht{opacity:.55}
+.vl-row.dicht .vl-r-thumb{display:grid;place-items:center;font-size:22px}
 .vl-alldone{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:10px;text-align:center;margin-bottom:10px}
 .vl-serie details{background:var(--card);border-radius:16px;padding:4px 10px}
 .vl-serie summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;cursor:pointer;font-size:16px}
