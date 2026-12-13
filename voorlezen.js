@@ -199,37 +199,15 @@ export function mountVoorlezen(ctx) {
     const { error } = await q.catch(e => ({ error: e }));
     if (error && !/fetch|network/i.test(error.message || '')) heardDb = false;
   }
-  // Beheer: wat vandaag geluisterd is op gisteren zetten, dan komt het volgende verhaal meteen vrij
-  async function extraVrij(name) {
-    const ids = books().filter(b => b.series === name && heard.get(b.id) === dagKey()).map(b => b.id);
-    if (!ids.length) return;
-    const gisteren = new Date(Date.now() - 864e5);
-    ids.forEach(id => heard.set(id, dagKey(gisteren)));
-    saveHeard(); render(); toast('Het volgende verhaal staat klaar');
-    if (heardDb) await sb.from('read_heard').update({ heard_at: gisteren.toISOString() }).in('book_id', ids).then(() => {}, () => {});
-  }
-
-  // ---------- Eén nieuw verhaal per dag (reeksen) ----------
-  // Het verhaal van vandaag = wat vandaag al geluisterd is, anders het eerste dat nog niet geluisterd is.
-  // Op de kinderpagina zijn de verhalen daarna nog op slot: elke dag komt er één bij (de dag wisselt om 5 uur 's nachts).
+  // ---------- Reeksen (avondverhalen) ----------
+  // Alle verhalen zijn vrij (wens van Frans, 13 december 2026: geen slot meer van één verhaal per dag).
+  // Het verhaal van vanavond = het eerste dat nog niet geluisterd is.
   const reeks = name => books().filter(b => b.series === name && (b.parts || []).length);
   function vandaagVan(name) {
-    const bs = reeks(name), nu = dagKey();
-    const vandaag = bs.filter(b => heard.get(b.id) === nu);
-    const t = vandaag.length ? vandaag[vandaag.length - 1] : bs.find(b => !heard.has(b.id));
-    return { bs, tonight: t || null, klaar: !!vandaag.length };
+    const bs = reeks(name);
+    return { bs, tonight: bs.find(b => !heard.has(b.id)) || null };
   }
-  // Hoeveel nachtjes nog tot dit verhaal vrijkomt (0 = mag nu)
-  function nachtjes(b) {
-    if (!b.series || heard.has(b.id)) return 0;
-    const { bs, tonight, klaar } = vandaagVan(b.series);
-    if (!tonight || tonight.id === b.id) return 0;
-    const unheard = bs.filter(x => !heard.has(x.id));
-    const i = unheard.indexOf(b), t = unheard.indexOf(tonight);
-    return Math.max(1, t < 0 ? i + 1 : i - t + (klaar ? 1 : 0));
-  }
-  const opSlot = b => kid && nachtjes(b) > 0;
-  const vrij = () => books().filter(b => !opSlot(b));
+  const vrij = () => books();
   const isLastPart = () => { const b = cur && bookOf(cur.bookId); return b && cur.part === (b.parts || []).length - 1; };
   const getPlace = () => { try { return JSON.parse(localStorage.getItem(PLACE_KEY)) || null; } catch { return null; } };
   const setPlace = p => { try { localStorage.setItem(PLACE_KEY, JSON.stringify(p)); } catch {} };
@@ -281,30 +259,25 @@ export function mountVoorlezen(ctx) {
     serie.innerHTML = names.map(name => {
       const bs = list.filter(b => b.series === name);
       const done = bs.filter(b => heard.has(b.id)).length;
-      const { tonight, klaar } = vandaagVan(name);
+      const { tonight } = vandaagVan(name);
       const nr = tonight ? bs.indexOf(tonight) + 1 : 0;
       const playing = tonight && cur && cur.bookId === tonight.id;
-      const label = klaar ? `✓ Verhaal van vandaag · ${nr} van ${bs.length}` : `🌙 Verhaal van vandaag · ${nr} van ${bs.length}`;
-      const morgen = bs.some(b => !heard.has(b.id) && b.id !== tonight?.id);
-      const top = tonight ? `<div class="vl-tonight${playing ? ' on' : ''}${klaar ? ' klaar' : ''}" data-id="${esc(tonight.id)}">
+      const label = `🌙 Verhaal van vanavond · ${nr} van ${bs.length}`;
+      const top = tonight ? `<div class="vl-tonight${playing ? ' on' : ''}" data-id="${esc(tonight.id)}">
           <button class="vl-t-cover" data-act="play" aria-label="Luister: ${esc(tonight.title)}">
             ${tonight.cover ? `<img alt="" data-path="${esc(tonight.cover)}">` : `<span class="vl-nocover">${ICON_BOOK}</span>`}
             <i class="vl-playicon">${playing && !audio.paused ? ICON_PAUSE : ICON_PLAY}</i></button>
           <div class="vl-t-txt"><small>${label}</small><b>${esc(tonight.title)}</b>
-            <small>${[tonight.reader && 'door ' + tonight.reader, total(tonight.parts)].filter(Boolean).map(esc).join(' · ')}</small>
-            ${klaar && morgen ? '<p class="vl-t-morgen">Morgen staat er weer een nieuw verhaal klaar. Slaap lekker! 💤</p>' : ''}
-            ${!kid && klaar && morgen ? `<button class="btn vl-t-extra" data-act="extra" data-s="${esc(name)}">🎁 Vandaag nog een verhaal vrijgeven</button>` : ''}
-            ${!kid && !klaar ? '<p class="vl-t-morgen mut">Op de kinderpagina komt elke dag één nieuw verhaal vrij. Hier kun je ze allemaal beluisteren.</p>' : ''}</div>
+            <small>${[tonight.reader && 'door ' + tonight.reader, total(tonight.parts)].filter(Boolean).map(esc).join(' · ')}</small></div>
         </div>`
         : `<div class="vl-alldone"><b>🎉 Alle ${bs.length} verhalen geluisterd!</b><button class="btn" data-act="restart" data-s="${esc(name)}">↺ Opnieuw beginnen</button></div>`;
       const rows = bs.map((b, i) => {
-        const h = heard.has(b.id), on = cur && cur.bookId === b.id, n = nachtjes(b), dicht = kid && n > 0;
-        const wanneer = n === 1 ? 'morgen' : `over ${n} nachtjes`;
-        return `<li class="vl-row${h ? ' heard' : ''}${on ? ' on' : ''}${tonight && b.id === tonight.id ? ' now' : ''}${dicht ? ' dicht' : ''}" data-id="${esc(b.id)}">
-          <button class="vl-r-play" data-act="${dicht ? 'dicht' : 'play'}" aria-label="${dicht ? `Op slot, komt ${wanneer}` : 'Luister'}: ${esc(b.title)}"><span class="vl-r-nr">${i + 1}</span>
-            <span class="vl-r-thumb">${dicht ? '🎁' : b.cover ? `<img alt="" loading="lazy" data-path="${esc(b.cover)}">` : ICON_BOOK}</span>
-            <span class="vl-r-txt"><b>${esc(b.title)}</b><small>${n > 0 ? `${dicht ? '🔒 ' : ''}Komt ${wanneer}` : esc(total(b.parts))}${on ? ' · speelt nu' : ''}</small></span></button>
-          ${dicht ? '' : `<button class="vl-r-check" data-act="heard" aria-pressed="${h}" aria-label="${h ? 'Geluisterd. Tik om het vinkje weg te halen' : 'Nog niet geluisterd. Tik om af te vinken'}">${h ? '✓' : ''}</button>`}
+        const h = heard.has(b.id), on = cur && cur.bookId === b.id;
+        return `<li class="vl-row${h ? ' heard' : ''}${on ? ' on' : ''}${tonight && b.id === tonight.id ? ' now' : ''}" data-id="${esc(b.id)}">
+          <button class="vl-r-play" data-act="play" aria-label="Luister: ${esc(b.title)}"><span class="vl-r-nr">${i + 1}</span>
+            <span class="vl-r-thumb">${b.cover ? `<img alt="" loading="lazy" data-path="${esc(b.cover)}">` : ICON_BOOK}</span>
+            <span class="vl-r-txt"><b>${esc(b.title)}</b><small>${esc(total(b.parts))}${on ? ' · speelt nu' : ''}</small></span></button>
+          <button class="vl-r-check" data-act="heard" aria-pressed="${h}" aria-label="${h ? 'Geluisterd. Tik om het vinkje weg te halen' : 'Nog niet geluisterd. Tik om af te vinken'}">${h ? '✓' : ''}</button>
           ${kid ? '' : `<button class="mini vl-edit" data-act="open" aria-label="Opnames en kaft: ${esc(b.title)}">${ICON_EDIT}</button>`}
         </li>`;
       }).join('');
@@ -390,7 +363,7 @@ export function mountVoorlezen(ctx) {
     cur = null; bar.hidden = true; document.body.classList.remove('vl-playing'); render(); syncStory(true);
   }
   const books4queue = () => books().filter(b => (b.parts || []).length);
-  const queue = () => books4queue().filter(b => !opSlot(b));
+  const queue = () => books4queue();
   function next(auto) {
     if (!cur) return;
     const n = nextSpot(vrij(), cur.bookId, cur.part, auto ? through() : true);
@@ -462,7 +435,7 @@ export function mountVoorlezen(ctx) {
     }
     ov.setAttribute('aria-label', b.title);
     story = { id: b.id, el: ov, i: -1, pad: null };
-    const all = rij(b), nr = all.findIndex(x => x.id === b.id), volg = all[nr + 1] && !opSlot(all[nr + 1]) ? all[nr + 1] : null;
+    const all = rij(b), nr = all.findIndex(x => x.id === b.id), volg = all[nr + 1] || null;
     ov.innerHTML = `<div class="vl-st-wrap">
       <header class="vl-st-head"><button class="vl-st-x" data-v="close" aria-label="Terug naar de boekenplank">${ICON_X}</button>
         <div><b>${esc(b.title)}</b><small>${[b.series && nr >= 0 ? `Verhaal ${nr + 1} van ${all.length}` : '', b.reader && 'Voorgelezen door ' + b.reader].filter(Boolean).map(esc).join(' · ')}</small></div></header>
@@ -542,7 +515,7 @@ export function mountVoorlezen(ctx) {
     if (a === 'back' && cur && cur.bookId === b.id) audio.currentTime = Math.max(0, audio.currentTime - 15);
     if (a === 'next' || a === 'volg') {
       const all = rij(b), volg = all[all.findIndex(x => x.id === b.id) + 1];
-      if (volg && !opSlot(volg)) play({ bookId: volg.id, part: 0 });
+      if (volg) play({ bookId: volg.id, part: 0 });
     }
   }
 
@@ -797,17 +770,14 @@ export function mountVoorlezen(ctx) {
       const q = queue(); if (!q.length) { toast('Er is nog niets ingesproken'); return; }
       if (cur) { toggle(); return; }
       const pl = getPlace(); const b = pl && bookOf(pl.bookId);
-      const go = b && b.parts?.[pl.part] && !opSlot(b) ? b : q[0];
+      const go = b && b.parts?.[pl.part] ? b : q[0];
       if (go === b) play({ bookId: b.id, part: pl.part }, pl.t > 3 ? pl.t - 2 : 0); else play({ bookId: go.id, part: 0 });
       if (kid || verhaalVan(go)) openStory(go);
       return;
     }
-    if (a === 'extra') { extraVrij(el.dataset.s); return; }
     if (a === 'restart') { setHeard(books().filter(b => b.series === el.dataset.s).map(b => b.id), false); toast('De verhalen beginnen weer bij 1'); return; }
     const b = bookOf(el.closest('[data-id]')?.dataset.id); if (!b) return;
-    if (a === 'dicht') { const n = nachtjes(b); toast(n === 1 ? 'Dit verhaal komt morgen!' : `Dit verhaal komt over ${n} nachtjes`); return; }
     if (a === 'heard') { setHeard(b.id, !heard.has(b.id)); return; }
-    if ((a === 'play' || (a === 'open' && kid)) && opSlot(b)) { toast('Dit verhaal komt later!'); return; }
     if (a === 'play' || (a === 'open' && kid)) {
       // Met een verhaal (of op de kinderpagina) opent de verhaalpagina; daar loopt het geluid gewoon door
       if ((kid || verhaalVan(b)) && (b.parts || []).length) { if (!(cur && cur.bookId === b.id)) playBook(b); else if (audio.paused) toggle(); openStory(b); }
