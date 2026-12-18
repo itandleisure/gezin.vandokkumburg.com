@@ -13,6 +13,7 @@ import { mountKlussen } from './klussen.js';
 import { mountUitjes } from './uitjes.js';
 import { mountBonnetjes } from './bonnetjes.js';
 import { mountDocumenten } from './documenten.js';
+import { mountDagstart, planLabel, planClass, volgorde, projecten, vandaag, morgen } from './dagstart.js';
 import { familyMembers } from './financieel.js';
 import { registerSW, pushState, enablePush, disablePush, testPush } from './push.js';
 import { bereikbaar, bekendeGebruiker, bewaar, lees, netwerkFout } from './offline.js';
@@ -60,14 +61,15 @@ let coMissing = false, ovMissing = false;
 // Financieel: tabellen fin_*; ontbreekt fin_sources, dan een rustige melding
 const FIN = ['fin_sources', 'fin_mortgage', 'fin_snapshots', 'fin_settings', 'fin_todos'];
 let finMissing = false;
+let dsMissing = false;
 // Terracotta getal bij Taken: zoveel taken zijn aan de beurt of te laat
 function taskBadge() {
   // Het getal staat op de knop Taken in de tabbalk én op de tegel Taken
   const n = dueCount(S.tasks);
   for (const b of [$('#taskBadge'), $('#taskBadgeTile')]) if (b) { b.textContent = n; b.hidden = !n; }
 }
-const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], coouder_overdracht: [] };
-const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', coouder_overdracht: 'created_at' };
+const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], coouder_overdracht: [], dagstart_prefs: [] };
+const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', coouder_overdracht: 'created_at', dagstart_prefs: 'owner' };
 
 // Offline: zonder internet gestart (of verbinding weg). Dan de laatst bewaarde gegevens van dit toestel.
 let offline = false;
@@ -98,7 +100,9 @@ async function load(t) {
   // Co-ouderschap: zonder tabel werkt het ritme gewoon, alleen aanpassingen niet
   if (t === 'coouder_dagen') coMissing = !!error;
   if (t === 'coouder_overdracht') ovMissing = !!error;
-  if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'coouder_overdracht' && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
+  // Dagstart: zonder tabel werkt alles, alleen de ochtendmelding niet
+  if (t === 'dagstart_prefs') dsMissing = !!error;
+  if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'coouder_overdracht' && t !== 'dagstart_prefs' && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
   S[t] = data || [];
   bewaar(userId, t, S[t]);
   if (t === 'tasks') taskBadge();
@@ -207,12 +211,12 @@ function render(v = current()) {
   const list = $('#view-' + v);
   const a = document.activeElement;
   if (a && list.contains(a) && a.closest('.list') && /INPUT|TEXTAREA/.test(a.tagName)) { pending = true; return; }
-  ({ cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), bonnetjes: () => bonnetjes.render(), documenten: () => documenten.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), coouder: () => coouder.render(), zoeken: () => zoeken.render(), meer: () => { weer?.home(); renderPush(); } })[v]();
+  ({ cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), bonnetjes: () => bonnetjes.render(), documenten: () => documenten.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), coouder: () => coouder.render(), zoeken: () => zoeken.render(), meer: () => { weer?.home(); dagstart?.home(); renderPush(); } })[v]();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) { pending = false; render(); } }, 50));
 
 // ---------- Start ----------
-let taken, kijken, dagvragen, weer, bonnetjes, documenten, lasten, financieel, klussen, uitjes, coouder, zoeken;
+let dagstart, taken, kijken, dagvragen, weer, bonnetjes, documenten, lasten, financieel, klussen, uitjes, coouder, zoeken;
 // Volgorde van de tegels op Overzicht: per toestel in localStorage (lijst met data-v), pijltjes zoals bij Cadeaus.
 const TILE_KEY = 'gezin-tegels';
 function applyTileOrder() {
@@ -272,6 +276,10 @@ async function start() {
     get: () => ({ sources: S.fin_sources, mortgage: S.fin_mortgage, snapshots: S.fin_snapshots, settings: S.fin_settings, todos: S.fin_todos }) });
   coouder = mountCoouder({ root: $('#coouderRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.coouder_dagen, isMissing: () => coMissing, getOverdracht: () => S.coouder_overdracht, ovMissing: () => ovMissing });
   lasten = mountLasten({ root: $('#lastenRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.expenses, isMissing: () => lastenMissing });
+  dagstart = mountDagstart({ homeRoot: $('#dagstartHome'), setRoot: $('#dagstartSet'), esc, sb, run, load, iconCheck: ICON_CHECK,
+    getNotes: () => S.notes, getPrefs: () => S.dagstart_prefs.find(r => r.owner === userId), isMissing: () => dsMissing, userId: () => userId,
+    openNote: n => editNote(n), toggleDone: n => toggleNote(n),
+    openProject: p => { noteProject = p; localStorage.setItem('notes-project', p); location.hash = 'notities'; if (current() === 'notities') renderNotes(); } });
   mountTileOrder();
   registerSW();
   route();
@@ -386,37 +394,85 @@ function openDialog({ title, fields, onSave, onDelete }) {
 }
 
 // ---------- Notities ----------
+// Een notitie met een project (bijv. NestMundo) is een to-do voor dat project; met een datum staat hij op de planning.
+// Bovenaan keuzeknoppen per project (per toestel in localStorage `notes-project`: '' = alles, '-' = zonder project).
+// Alles wat open staat per project komt ook in de Dagstart bovenaan Overzicht (dagstart.js).
 let archiveOpen = false;
+let noteProject = localStorage.getItem('notes-project') || '';
 function noteRow(n) {
+  const lab = n.done ? '' : planLabel(n.due_on);
+  const tags = [n.project ? `<span class="ptag">${esc(n.project)}</span>` : '', lab ? `<span class="due${planClass(n.due_on)}">${esc(lab)}</span>` : '', n.private ? '<span class="ptag priv">Alleen ik</span>' : ''].join('');
   return `<div class="note-row${n.done ? ' done' : ''}" data-id="${esc(n.id)}">
     <button class="tick" data-act="done" aria-label="${n.done ? 'Terugzetten' : 'Afvinken'}: ${esc(n.title || 'notitie')}"><span>${ICON_CHECK}</span></button>
-    <button class="note" data-act="open">${n.pinned && !n.done ? '<span class="pin">Vastgezet</span>' : ''}<b>${esc(n.title || 'Zonder titel')}</b>${n.body ? `<p>${esc(n.body)}</p>` : ''}${n.done && n.done_at ? `<small class="mut">Afgerond op ${new Date(n.done_at).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</small>` : ''}</button>
+    <button class="note" data-act="open">${n.pinned && !n.done ? '<span class="pin">Vastgezet</span>' : ''}${tags ? `<span class="tags">${tags}</span>` : ''}<b>${esc(n.title || 'Zonder titel')}</b>${n.body ? `<p>${esc(n.body)}</p>` : ''}${n.done && n.done_at ? `<small class="mut">Afgerond op ${new Date(n.done_at).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</small>` : ''}</button>
     ${n.done ? '' : `<button class="mini pinbtn${n.pinned ? ' on' : ''}" data-act="pin" aria-pressed="${!!n.pinned}" aria-label="${n.pinned ? 'Losmaken' : 'Vastzetten'}: ${esc(n.title || 'notitie')}" title="${n.pinned ? 'Losmaken' : 'Bovenaan vastzetten'}">${ICON_PIN}</button>`}
   </div>`;
 }
+function renderNoteChips() {
+  // Projecten met iets open (afgeronde projecten blijven wel als suggestie in het venster)
+  const open = p => S.notes.filter(n => !n.done && (p === '-' ? !n.project?.trim() : n.project?.trim() === p)).length;
+  const alle = projecten(S.notes);
+  if (noteProject && noteProject !== '-' && !alle.includes(noteProject)) noteProject = '';
+  const pp = alle.filter(p => open(p) || p === noteProject);
+  const chip = (v, txt) => `<button class="chip" role="tab" data-p="${esc(v)}" aria-selected="${noteProject === v}">${esc(txt)}</button>`;
+  $('#noteChips').innerHTML = pp.length ? chip('', 'Alles') + pp.map(p => chip(p, `${p} · ${open(p)}`)).join('') + chip('-', 'Zonder project') : '';
+  $('#noteChips').hidden = !pp.length;
+}
 function renderNotes() {
+  renderNoteChips();
+  dagstart?.settings();
   const q = $('#noteSearch').value.trim().toLowerCase();
-  const all = S.notes.filter(n => !q || (n.title + ' ' + n.body).toLowerCase().includes(q));
-  const open = all.filter(n => !n.done).sort((a, b) => (b.pinned - a.pinned) || (b.updated_at > a.updated_at ? 1 : -1));
+  const all = S.notes.filter(n => (!q || (n.title + ' ' + n.body + ' ' + (n.project || '')).toLowerCase().includes(q))
+    && (q || !noteProject || (noteProject === '-' ? !n.project?.trim() : n.project?.trim() === noteProject)));
+  const t = vandaag();
+  const open = all.filter(n => !n.done).sort((a, b) => {
+    const na = a.due_on && a.due_on <= t, nb = b.due_on && b.due_on <= t;   // vandaag en over tijd eerst
+    if (na !== nb) return na ? -1 : 1;
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    return volgorde(a, b);
+  });
   const done = all.filter(n => n.done).sort((a, b) => ((b.done_at || '') > (a.done_at || '') ? 1 : -1));
   $('#noteList').innerHTML = (open.length ? open.map(noteRow).join('')
-    : `<p class="empty">${q ? 'Niets gevonden.' : done.length ? 'Alles afgerond. Netjes!' : 'Nog geen notities. Denk aan to-do\'s, recepten of wat de loodgieter zei.'}</p>`)
+    : `<p class="empty">${q ? 'Niets gevonden.' : done.length ? 'Alles afgerond. Netjes!' : noteProject && noteProject !== '-' ? 'Niets meer open voor dit project.' : 'Nog geen notities. Denk aan to-do\'s, recepten of wat de loodgieter zei. Geef een to-do een project, dan staat hij in de Dagstart.'}</p>`)
     + (done.length ? `<details class="archive"${archiveOpen || q ? ' open' : ''}><summary>Archief (${done.length})</summary>${done.map(noteRow).join('')}</details>` : '');
   const d = $('#noteList .archive'); if (d) d.addEventListener('toggle', () => { archiveOpen = d.open; });
 }
 $('#noteSearch').addEventListener('input', renderNotes);
+$('#noteChips').addEventListener('click', e => {
+  const c = e.target.closest('[data-p]'); if (!c) return;
+  noteProject = c.dataset.p; localStorage.setItem('notes-project', noteProject); renderNotes();
+});
+const PLAN = ['Geen datum', 'Vandaag', 'Morgen', 'Andere datum'];
 function editNote(n = {}) {
+  const proj = n.id ? (n.project || '') : (noteProject && noteProject !== '-' ? noteProject : '');
+  const plan = !n.due_on ? 'Geen datum' : n.due_on === vandaag() ? 'Vandaag' : n.due_on === morgen() ? 'Morgen' : 'Andere datum';
   openDialog({
     title: n.id ? 'Notitie' : 'Nieuwe notitie',
-    fields: [{ name: 'title', label: 'Titel', value: n.title }, { name: 'body', label: 'Tekst', type: 'textarea', value: n.body }, { name: 'pinned', label: 'Bovenaan vastzetten', type: 'checkbox', value: n.pinned }],
+    fields: [{ name: 'title', label: 'Titel', value: n.title }, { name: 'body', label: 'Tekst', type: 'textarea', value: n.body },
+      { name: 'project', label: 'Project (optioneel, bijv. NestMundo)', value: proj, list: projecten(S.notes) },
+      { name: 'plan', label: 'Op de planning', type: 'select', options: PLAN, value: plan },
+      { name: 'due_on', label: 'Datum (bij Andere datum)', type: 'date', value: n.due_on || '' },
+      { name: 'private', label: 'Alleen voor mij (anderen in het gezin zien hem niet)', type: 'checkbox', value: n.id ? n.private : !!proj },
+      { name: 'pinned', label: 'Bovenaan vastzetten', type: 'checkbox', value: n.pinned }],
     onSave: async v => {
       if (!v.title && !v.body) return;
-      const row = { ...v, updated_at: new Date().toISOString() };
+      const due = v.plan === 'Vandaag' ? vandaag() : v.plan === 'Morgen' ? morgen() : v.plan === 'Andere datum' ? (v.due_on || null) : null;
+      const row = { title: v.title, body: v.body, pinned: v.pinned, project: v.project || null, due_on: due, private: v.private, updated_at: new Date().toISOString() };
+      // Privé kan alleen wie hem maakte; een oude notitie zonder eigenaar wordt van jou
+      if (v.private && n.id && !n.owner) row.owner = userId;
       const ok = await run(n.id ? sb.from('notes').update(row).eq('id', n.id) : sb.from('notes').insert(row));
-      if (ok) { await load('notes'); renderNotes(); } return ok;
+      if (ok) { await load('notes'); render(); } return ok;
     },
-    onDelete: n.id ? async () => { await run(sb.from('notes').delete().eq('id', n.id), 'Notitie verwijderd'); await load('notes'); renderNotes(); } : null
+    onDelete: n.id ? async () => { await run(sb.from('notes').delete().eq('id', n.id), 'Notitie verwijderd'); await load('notes'); render(); } : null
   });
+  // Datumveld alleen bij "Andere datum"
+  const sel = $('#f-plan'), dat = $('#f-due_on')?.closest('label');
+  if (sel && dat) { const f = () => { dat.hidden = sel.value !== 'Andere datum'; }; sel.addEventListener('change', f); f(); }
+}
+function toggleNote(n) {
+  n.done = !n.done; n.done_at = n.done ? new Date().toISOString() : null;
+  render();
+  run(sb.from('notes').update({ done: n.done, done_at: n.done_at }).eq('id', n.id), n.done ? 'Afgerond en naar het archief' : 'Teruggezet');
 }
 $('#noteNew').addEventListener('click', () => editNote());
 $('#noteList').addEventListener('click', e => {
@@ -428,9 +484,7 @@ $('#noteList').addEventListener('click', e => {
     run(sb.from('notes').update({ pinned: n.pinned }).eq('id', n.id), n.pinned ? 'Bovenaan vastgezet' : 'Losgemaakt');
     return;
   }
-  n.done = !n.done; n.done_at = n.done ? new Date().toISOString() : null;
-  renderNotes();
-  run(sb.from('notes').update({ done: n.done, done_at: n.done_at }).eq('id', n.id), n.done ? 'Afgerond en naar het archief' : 'Teruggezet');
+  toggleNote(n);
 });
 
 // ---------- Nummers ----------
