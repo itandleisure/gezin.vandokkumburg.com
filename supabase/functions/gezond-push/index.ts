@@ -20,6 +20,9 @@
 //   uv_min (standaard 6) haalt. Bron: Open-Meteo (uurwaarden, gemiddelde van de modellen). Eén keer per dag, opent /#weer.
 // Documenten: vanaf 10:00 een seintje remind_days vóór de verloopdatum van een document (paspoort, NIE, rijbewijs...),
 //   en nog eens 14 dagen vooraf. Naar iedereen, zonder documentnummer (vergrendeld scherm). Opent /#documenten.
+// Dagstart: op het gekozen uur (standaard 08:00) hoeveel to-do's er per project open staan (notes met project) en wat er
+//   vandaag op de planning staat (due_on). Alleen voor wie het aanzet in dagstart_prefs; privé to-do's alleen voor de maker.
+//   Alleen projectnamen en aantallen, geen titels (vergrendeld scherm). Opent /#meer.
 // Geen geheimen in de code: de service-role-sleutel zet Supabase zelf in de omgeving van de functie.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -308,6 +311,33 @@ async function runDagvraag(subs: Sub[], day: string, hour: number) {
   return out;
 }
 
+// ---------- Dagstart: elke ochtend wat er per project open staat ----------
+async function runDagstart(subs: Sub[], day: string, hour: number) {
+  const { data: prefs, error } = await db.from('dagstart_prefs').select('owner, at_hour').eq('push', true);
+  if (error || !prefs?.length) return {};
+  const due = prefs.filter(p => hour >= p.at_hour && hour < p.at_hour + 2);
+  if (!due.length) return {};
+  const { data: notes, error: e2 } = await db.from('notes').select('project, due_on, owner, private').eq('done', false);
+  if (e2) throw e2;
+  const out: Record<string, string> = {};
+  for (const p of due) {
+    const mine = subs.filter(s => s.owner === p.owner);
+    if (!mine.length) continue;
+    const zicht = (notes || []).filter(n => !n.private || n.owner === p.owner);
+    const nu = zicht.filter(n => n.due_on && n.due_on <= day).length;
+    const per = new Map<string, number>();
+    for (const n of zicht) { const k = (n.project || '').trim(); if (k) per.set(k, (per.get(k) || 0) + 1); }
+    if (!nu && !per.size) continue;   // niets open: geen melding
+    const regels = [...per.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nl')).map(([k, n]) => `${k}: ${n} open`);
+    const body = [nu ? `Vandaag op de planning: ${nu}` : '', ...regels].filter(Boolean).join('\n');
+    const { error: dup } = await db.from('push_log').insert({ owner: p.owner, day, kind: 'dagstart' });
+    if (dup) continue; // vandaag al gestuurd
+    for (const s of mine) await send(s, 'dagstart', { title: '☀️ Dagstart', body, url: '/#meer' });
+    out[p.owner] = 'dagstart';
+  }
+  return out;
+}
+
 // ---------- Vaste lasten: seintje een paar dagen voordat iets wordt afgeschreven ----------
 // Rekent net als occurrences() in lasten.js door vanaf next_date (elke every_months maanden, zelfde dag van de maand).
 // Naar iedereen, vanaf 10:00. In push_log als day = afschrijfdatum, kind = 'last:<id>', dus één keer per afschrijving.
@@ -574,6 +604,8 @@ async function run() {
   try { kijk = await runKijk((subs || []) as Sub[], day, dow); } catch (e) { console.error('kijken', e); }
   let dagvraag = {};
   try { dagvraag = await runDagvraag((subs || []) as Sub[], day, hour); } catch (e) { console.error('dagvragen', e); }
+  let dagstart = {};
+  try { dagstart = await runDagstart((subs || []) as Sub[], day, hour); } catch (e) { console.error('dagstart', e); }
   let lasten = {};
   try { lasten = await runLasten((subs || []) as Sub[], owners, day, hour); } catch (e) { console.error('lasten', e); }
   let fin = {};
@@ -584,7 +616,7 @@ async function run() {
   try { regen = await runRegen((subs || []) as Sub[], day, hour); } catch (e) { console.error('regen', e); }
   let uv = {};
   try { uv = await runUV((subs || []) as Sub[], day, hour); } catch (e) { console.error('uv', e); }
-  return { day, hour, sent: out, taakTijd, kijk, dagvraag, lasten, fin, docs, regen, uv };
+  return { day, hour, sent: out, taakTijd, kijk, dagvraag, dagstart, lasten, fin, docs, regen, uv };
 }
 
 Deno.serve(async req => {

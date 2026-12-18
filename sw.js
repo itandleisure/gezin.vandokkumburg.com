@@ -8,7 +8,7 @@
 const CACHE = 'gezin-app';
 const NET_MS = 5000;
 const SUPA_ESM = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'config.js', 'app.js', 'push.js', 'zoeken.js', 'taken.js', 'kijken.js',
+const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'config.js', 'app.js', 'dagstart.js', 'push.js', 'zoeken.js', 'taken.js', 'kijken.js',
   'dagvragen.js', 'dagvragen.json', 'weer.js', 'klussen.js', 'uitjes.js', 'bonnetjes.js', 'documenten.js', 'pdfmaken.js', 'lasten.js',
   'coouder.js', 'financieel.js', 'voorlezen.js', 'offline.js', 'luisteren/', 'luisteren/luisteren.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   '../sessie.js', '../updates.js'];

@@ -1265,3 +1265,24 @@ body.vl-story-open .vl-player{display:none}
   .vl-st-pic{max-height:calc(100dvh - 170px);aspect-ratio:auto;height:calc(100dvh - 170px)}
   .vl-st-text p{font-size:18px}
 }
+
+/* Notities als to-do per project + Dagstart (versie 132) */
+.note .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.ptag,.due{display:inline-block;font-size:12px;font-weight:700;line-height:1;padding:5px 8px;border-radius:10px;background:light-dark(#e6edf6,#1c2c44);color:var(--blue)}
+.ptag.priv{background:light-dark(#eee,#2a2a2a);color:var(--mut)}
+.due{background:light-dark(#eef1ee,#22302a);color:var(--ok)}
+.due.due-now{background:var(--terra);color:#fff}
+.due.due-soon{background:light-dark(#fbe6dd,#43261c);color:var(--terra)}
+.ds{margin-bottom:14px}
+.ds .gz-h3{margin-top:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ds .gz-h3 small{color:var(--mut);font-weight:500;font-size:14px}
+.ds-h{margin:12px 0 4px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.ds-list{list-style:none;margin:0;padding:0}
+.ds-item{display:flex;align-items:center;gap:6px}
+.ds-open{flex:1;min-height:44px;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;padding:4px 0}
+.ds-open b{font-weight:600}
+.ds-proj{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.ds-projkop{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:44px;background:none;border:0;color:var(--blue);font:inherit;font-size:17px;cursor:pointer;padding:0}
+.ds-n{font-size:13px;font-weight:700;color:var(--terra)}
+.ds-meer{background:none;border:0;color:var(--blue);font:inherit;font-weight:600;min-height:44px;padding:0;cursor:pointer}
+#dagstartSet .dv-set{margin-top:18px}

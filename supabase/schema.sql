@@ -773,3 +773,32 @@ create policy "gezin of luisteren" on public.read_heard for all to authenticated
 -- verhaal = { alineas: [tekst per alinea], plaatjes: [{ vanaf: alinea-index, pad: pad in bucket 'voorlezen' }], tijden?: [startseconde per alinea] }
 -- Zonder tijden verdeelt de app de duur van het stukje naar de lengte van de alinea's. Leeg = gewoon de kaft.
 alter table public.read_books add column if not exists verhaal jsonb;
+-- To-do's per project en dagstart (versie 132)
+-- Notities krijgen een project (leeg = gewone notitie), een plandatum en kunnen privé zijn.
+alter table public.notes add column if not exists project text;
+alter table public.notes add column if not exists due_on date;
+alter table public.notes add column if not exists owner uuid default auth.uid();
+alter table public.notes add column if not exists private boolean not null default false;
+create index if not exists notes_project_idx on public.notes (project) where not done;
+-- Privé to-do's ziet alleen wie ze maakte; gewone notities blijven gedeeld met het gezin
+drop policy if exists "alleen gezin" on public.notes;
+create policy "alleen gezin" on public.notes for all to authenticated
+  using ((select public.mag_app('gezin')) and (not private or owner = (select auth.uid())))
+  with check ((select public.mag_app('gezin')) and (not private or owner = (select auth.uid())));
+
+-- Dagstart: elke ochtend een melding met wat er per project open staat (per persoon)
+create table if not exists public.dagstart_prefs (
+  owner uuid primary key default auth.uid(),
+  push boolean not null default true,
+  at_hour int not null default 8 check (at_hour between 5 and 11),
+  updated_at timestamptz default now()
+);
+alter table public.dagstart_prefs enable row level security;
+drop policy if exists "alleen eigen gegevens" on public.dagstart_prefs;
+create policy "alleen eigen gegevens" on public.dagstart_prefs for all to authenticated
+  using (owner = (select auth.uid()) and (select public.mag_app('gezin')))
+  with check (owner = (select auth.uid()) and (select public.mag_app('gezin')));
+grant select, insert, update, delete on public.dagstart_prefs to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.dagstart_prefs;
+exception when duplicate_object then null; end $$;
