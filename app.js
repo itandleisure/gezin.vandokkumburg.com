@@ -457,7 +457,10 @@ function editNote(n = {}) {
     onSave: async v => {
       if (!v.title && !v.body) return;
       const due = v.plan === 'Vandaag' ? vandaag() : v.plan === 'Morgen' ? morgen() : v.plan === 'Andere datum' ? (v.due_on || null) : null;
-      const row = { title: v.title, body: v.body, pinned: v.pinned, project: v.project || null, due_on: due, private: v.private, updated_at: new Date().toISOString() };
+      // Staan de nieuwe kolommen (project, due_on, private) nog niet in de database, dan gewoon zonder opslaan
+      const nieuw = !S.notes.length || 'project' in S.notes[0];
+      const row = nieuw ? { title: v.title, body: v.body, pinned: v.pinned, project: v.project || null, due_on: due, private: v.private, updated_at: new Date().toISOString() }
+        : { title: v.title, body: v.body, pinned: v.pinned, updated_at: new Date().toISOString() };
       // Privé kan alleen wie hem maakte; een oude notitie zonder eigenaar wordt van jou
       if (v.private && n.id && !n.owner) row.owner = userId;
       const ok = await run(n.id ? sb.from('notes').update(row).eq('id', n.id) : sb.from('notes').insert(row));
