@@ -802,3 +802,8 @@ grant select, insert, update, delete on public.dagstart_prefs to authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.dagstart_prefs;
 exception when duplicate_object then null; end $$;
+
+-- Dagstart-melding: aparte edge function dagstart-push, elke 10 minuten via pg_cron
+-- select cron.schedule('dagstart-push', '*/10 * * * *', $$ select net.http_post(
+--   url := 'https://zopnuwnwceislikkvvsv.supabase.co/functions/v1/dagstart-push?action=run',
+--   headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb) $$);
