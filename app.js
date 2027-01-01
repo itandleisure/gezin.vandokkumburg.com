@@ -13,6 +13,7 @@ import { mountKlussen } from './klussen.js';
 import { mountUitjes } from './uitjes.js';
 import { mountBonnetjes } from './bonnetjes.js';
 import { mountDocumenten } from './documenten.js';
+import { mountRegelbord, samenvatting } from './regelbord.js';
 import { mountDagstart, planLabel, planClass, volgorde, projecten, vandaag, morgen } from './dagstart.js';
 import { familyMembers } from './financieel.js';
 import { registerSW, pushState, enablePush, disablePush, testPush } from './push.js';
@@ -62,22 +63,32 @@ let coMissing = false, ovMissing = false;
 const FIN = ['fin_sources', 'fin_mortgage', 'fin_snapshots', 'fin_settings', 'fin_todos'];
 let finMissing = false;
 let dsMissing = false;
+let rbMissing = false;
+// Takenbord voor de ouders: de tegel verschijnt alleen als je account het bord mag zien (RLS), met de naam uit de database
+function regelbordTegel() {
+  const info = S.regelbord_info[0], tegel = $('#regelbordTile'); if (!tegel) return;
+  tegel.hidden = !info;
+  VIEWS.regelbord = info?.title || 'Takenbord';
+  $('#regelbordNaam').textContent = VIEWS.regelbord;
+  tegel.querySelector('small').textContent = samenvatting(S.regelbord_taken);
+  if (current() === 'regelbord') $('#viewTitle').textContent = VIEWS.regelbord;
+}
 // Terracotta getal bij Taken: zoveel taken zijn aan de beurt of te laat
 function taskBadge() {
   // Het getal staat op de knop Taken in de tabbalk én op de tegel Taken
   const n = dueCount(S.tasks);
   for (const b of [$('#taskBadge'), $('#taskBadgeTile')]) if (b) { b.textContent = n; b.hidden = !n; }
 }
-const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], coouder_overdracht: [], dagstart_prefs: [] };
-const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', coouder_overdracht: 'created_at', dagstart_prefs: 'owner' };
+const S = { notes: [], contacts: [], gift_lists: [], gift_items: [], tasks: [], family_members: [], watch_items: [], watch_prefs: [], dagvraag_prefs: [], weer_prefs: [], receipts: [], documents: [], expenses: [], house_jobs: [], outings: [], fin_sources: [], fin_mortgage: [], fin_snapshots: [], fin_settings: [], fin_todos: [], coouder_dagen: [], coouder_overdracht: [], dagstart_prefs: [], regelbord_info: [], regelbord_taken: [], regelbord_voortgang: [] };
+const ORDER = { notes: 'updated_at', contacts: 'name', gift_lists: 'created_at', gift_items: 'created_at', tasks: 'next_due', family_members: 'name', watch_items: 'created_at', watch_prefs: 'owner', dagvraag_prefs: 'owner', weer_prefs: 'owner', receipts: 'warranty_until', documents: 'title', expenses: 'next_date', house_jobs: 'created_at', outings: 'created_at', fin_sources: 'position', fin_mortgage: 'id', fin_snapshots: 'month', fin_settings: 'id', fin_todos: 'created_at', coouder_dagen: 'day', coouder_overdracht: 'created_at', dagstart_prefs: 'owner', regelbord_info: 'id', regelbord_taken: 'created_at', regelbord_voortgang: 'created_at' };
 
 // Offline: zonder internet gestart (of verbinding weg). Dan de laatst bewaarde gegevens van dit toestel.
 let offline = false;
 function offlineBar() { const b = $('#offlineBar'); if (b) b.hidden = !offline; document.body.classList.toggle('is-offline', offline); }
 async function load(t) {
-  if (offline) { const c = lees(userId, t); if (c) S[t] = c; if (t === 'tasks') taskBadge(); return; }
+  if (offline) { const c = lees(userId, t); if (c) S[t] = c; if (t === 'tasks') taskBadge(); if (t.startsWith('regelbord_')) regelbordTegel(); return; }
   const { data, error } = await sb.from(t).select('*').order(ORDER[t], { ascending: t !== 'notes' });
-  if (error && netwerkFout(error)) { const c = lees(userId, t); if (c) { S[t] = c; if (t === 'tasks') taskBadge(); } return; }
+  if (error && netwerkFout(error)) { const c = lees(userId, t); if (c) { S[t] = c; if (t === 'tasks') taskBadge(); if (t.startsWith('regelbord_')) regelbordTegel(); } return; }
   // Taken: als de tabel nog niet bestaat, rustig een lege lijst tonen in plaats van een foutmelding
   if (t === 'tasks') tasksMissing = !!error;
   // Kijken: idem
@@ -102,9 +113,11 @@ async function load(t) {
   if (t === 'coouder_overdracht') ovMissing = !!error;
   // Dagstart: zonder tabel werkt alles, alleen de ochtendmelding niet
   if (t === 'dagstart_prefs') dsMissing = !!error;
-  if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'coouder_overdracht' && t !== 'dagstart_prefs' && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
+  if (t === 'regelbord_taken') rbMissing = !!error;
+  if (error) { if (t !== 'tasks' && t !== 'family_members' && !t.startsWith('watch_') && t !== 'dagvraag_prefs' && t !== 'weer_prefs' && t !== 'receipts' && t !== 'documents' && t !== 'expenses' && t !== 'house_jobs' && t !== 'outings' && t !== 'coouder_dagen' && t !== 'coouder_overdracht' && t !== 'dagstart_prefs' && !t.startsWith('regelbord_') && !FIN.includes(t)) toast('Laden mislukt: ' + error.message); return; }
   S[t] = data || [];
   bewaar(userId, t, S[t]);
+  if (t.startsWith('regelbord_')) regelbordTegel();
   if (t === 'tasks') taskBadge();
 }
 async function run(promise, okMsg) {
@@ -171,7 +184,7 @@ window.addEventListener('online', async () => {
 });
 
 // ---------- Navigatie ----------
-const VIEWS = { cadeaus: 'Cadeaus', notities: 'Notities', nummers: 'Belangrijke nummers', taken: 'Terugkerende taken', kijken: 'Kijken', dagvragen: 'Dagvragen', weer: 'Weersvoorspelling', bonnetjes: 'Bonnetjes en garantie', documenten: 'Documenten', lasten: 'Vaste lasten', financieel: 'Financieel', klussen: 'Klussen in huis', uitjes: 'Uitjes in de buurt', coouder: 'Co-ouderschap', meer: 'Gezin', zoeken: 'Zoeken' };
+const VIEWS = { cadeaus: 'Cadeaus', notities: 'Notities', nummers: 'Belangrijke nummers', taken: 'Terugkerende taken', kijken: 'Kijken', dagvragen: 'Dagvragen', weer: 'Weersvoorspelling', bonnetjes: 'Bonnetjes en garantie', documenten: 'Documenten', lasten: 'Vaste lasten', financieel: 'Financieel', klussen: 'Klussen in huis', uitjes: 'Uitjes in de buurt', coouder: 'Co-ouderschap', regelbord: 'Takenbord', meer: 'Gezin', zoeken: 'Zoeken' };
 // Onderdelen die onder de knop Meer staan (de tegels in #view-meer, of een subtegel van Financieel zoals Vaste lasten); dan licht Meer op in de tabbalk
 const inMeer = v => v === 'lasten' || !!document.querySelector(`#view-meer a[data-v="${v}"]`);
 let lastView = '';
@@ -211,12 +224,12 @@ function render(v = current()) {
   const list = $('#view-' + v);
   const a = document.activeElement;
   if (a && list.contains(a) && a.closest('.list') && /INPUT|TEXTAREA/.test(a.tagName)) { pending = true; return; }
-  ({ cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), bonnetjes: () => bonnetjes.render(), documenten: () => documenten.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), coouder: () => coouder.render(), zoeken: () => zoeken.render(), meer: () => { weer?.home(); dagstart?.home(); renderPush(); } })[v]();
+  ({ cadeaus: renderGifts, notities: renderNotes, nummers: renderContacts, taken: () => taken.render(), kijken: () => kijken.render(), dagvragen: () => dagvragen.render(), weer: () => weer.render(), bonnetjes: () => bonnetjes.render(), documenten: () => documenten.render(), lasten: () => lasten.render(), financieel: () => financieel.render(), klussen: () => klussen.render(), uitjes: () => uitjes.render(), coouder: () => coouder.render(), regelbord: () => regelbord.render(), zoeken: () => zoeken.render(), meer: () => { weer?.home(); dagstart?.home(); renderPush(); } })[v]();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) { pending = false; render(); } }, 50));
 
 // ---------- Start ----------
-let dagstart, taken, kijken, dagvragen, weer, bonnetjes, documenten, lasten, financieel, klussen, uitjes, coouder, zoeken;
+let dagstart, taken, kijken, dagvragen, weer, bonnetjes, documenten, lasten, financieel, klussen, uitjes, coouder, regelbord, zoeken;
 // Volgorde van de tegels op Overzicht: per toestel in localStorage (lijst met data-v), pijltjes zoals bij Cadeaus.
 const TILE_KEY = 'gezin-tegels';
 function applyTileOrder() {
@@ -275,6 +288,9 @@ async function start() {
   financieel = mountFinancieel({ root: $('#financieelRoot'), sb, esc, run, toast, openDialog, load, isMissing: () => finMissing,
     get: () => ({ sources: S.fin_sources, mortgage: S.fin_mortgage, snapshots: S.fin_snapshots, settings: S.fin_settings, todos: S.fin_todos }) });
   coouder = mountCoouder({ root: $('#coouderRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.coouder_dagen, isMissing: () => coMissing, getOverdracht: () => S.coouder_overdracht, ovMissing: () => ovMissing });
+  regelbord = mountRegelbord({ root: $('#regelbordRoot'), sb, esc, run, toast, openDialog, load, getTaken: () => S.regelbord_taken, getLog: () => S.regelbord_voortgang,
+    hasAccess: () => !!S.regelbord_info.length, isMissing: () => rbMissing, onChange: regelbordTegel,
+    getNaam: () => { try { return JSON.parse(localStorage.getItem('vdk-toegang'))?.naam || ''; } catch { return ''; } } });
   lasten = mountLasten({ root: $('#lastenRoot'), sb, esc, run, toast, openDialog, load, getItems: () => S.expenses, isMissing: () => lastenMissing });
   dagstart = mountDagstart({ homeRoot: $('#dagstartHome'), setRoot: $('#dagstartSet'), esc, sb, run, load, iconCheck: ICON_CHECK,
     getNotes: () => S.notes, getPrefs: () => S.dagstart_prefs.find(r => r.owner === userId), isMissing: () => dsMissing, userId: () => userId,
