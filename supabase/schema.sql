@@ -807,3 +807,47 @@ exception when duplicate_object then null; end $$;
 -- select cron.schedule('dagstart-push', '*/10 * * * *', $$ select net.http_post(
 --   url := 'https://zopnuwnwceislikkvvsv.supabase.co/functions/v1/dagstart-push?action=run',
 --   headers := '{"Content-Type":"application/json"}'::jsonb, body := '{}'::jsonb) $$);
+
+-- ---------- Takenbord voor de ouders (onderdeel #regelbord, versie 134) ----------
+-- Bord met kolommen (Te doen, Bezig, Klaar). Alleen voor accounts met het vinkje Gezin én de rol ouder.
+-- De naam van het bord staat alleen in de database (regelbord_info.title), niet in deze openbare repo.
+create or replace function public.regelbord_mag() returns boolean
+  language sql stable security definer set search_path to ''
+  as $$ select public.mag_app('gezin') and toegang.is_ouder() $$;
+revoke all on function public.regelbord_mag() from public, anon;
+grant execute on function public.regelbord_mag() to authenticated;
+
+create table if not exists public.regelbord_info (
+  id int primary key default 1 check (id = 1),
+  title text not null check (char_length(title) between 1 and 40)
+);
+create table if not exists public.regelbord_taken (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 200),
+  note text not null default '' check (char_length(note) <= 4000),
+  kolom text not null default 'todo' check (kolom in ('todo', 'bezig', 'klaar')),
+  persoon text check (persoon in ('frans', 'samantha')),   -- leeg = nog niemand
+  deadline date,
+  done_at timestamptz,
+  created_at timestamptz not null default now()
+);
+-- Voortgang: losse regels per taak, zodat twee mensen elkaars tekst niet overschrijven
+create table if not exists public.regelbord_voortgang (
+  id uuid primary key default gen_random_uuid(),
+  taak_id uuid not null references public.regelbord_taken (id) on delete cascade,
+  author text not null default '' check (char_length(author) <= 40),
+  body text not null check (char_length(body) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists regelbord_voortgang_taak on public.regelbord_voortgang (taak_id);
+do $$ declare t text; begin
+  foreach t in array array['regelbord_info', 'regelbord_taken', 'regelbord_voortgang'] loop
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "alleen ouders" on public.%I', t);
+    execute format('create policy "alleen ouders" on public.%I for all to authenticated using ((select public.regelbord_mag())) with check ((select public.regelbord_mag()))', t);
+    begin execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when duplicate_object then null; end;
+  end loop;
+end $$;

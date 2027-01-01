@@ -1286,3 +1286,38 @@ body.vl-story-open .vl-player{display:none}
 .ds-n{font-size:13px;font-weight:700;color:var(--terra)}
 .ds-meer{background:none;border:0;color:var(--blue);font:inherit;font-weight:600;min-height:44px;padding:0;cursor:pointer}
 #dagstartSet .dv-set{margin-top:18px}
+
+/* Takenbord voor de ouders (regelbord.js): kolommen naast elkaar, op de telefoon vegen */
+#view-meer .tile[data-v=regelbord]{--ta:#7f9bd1;--tb:#45639f}
+.rb-jump{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rb-jump .chip{min-height:44px;padding:0 6px}
+.rb-bord{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;scroll-padding:0 16px;-webkit-overflow-scrolling:touch}
+.rb-kolom{flex:0 0 84%;scroll-snap-align:start;background:var(--card);border-radius:16px;padding:10px;border-top:5px solid var(--mut)}
+.rb-kolom.bezig{border-top-color:var(--blue)}
+.rb-kolom.klaar{border-top-color:var(--ok)}
+.rb-kolom h3{display:flex;justify-content:space-between;margin:2px 4px 10px;font-size:17px}
+.rb-kolom h3 span,.rb-niets{color:var(--mut)}
+.rb-niets{margin:0;padding:14px 4px;text-align:center}
+.rb-kaart{background:var(--bg);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.rb-kaart.laat{border-left:5px solid var(--terra)}
+.rb-open{display:block;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:12px 12px 8px;cursor:pointer}
+.rb-open b{display:block;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.rb-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px;font-size:14px}
+.rb-wie{padding:1px 10px;border-radius:10px;font-size:13px;font-weight:700;color:var(--mut);border:1px solid var(--line)}
+.rb-wie.frans{background:light-dark(#e3ecf7,#1f3352);color:var(--blue);border-color:transparent}
+.rb-wie.samantha{background:light-dark(#f8e3dc,#4a2418);color:var(--terra);border-color:transparent}
+.rb-dl{color:var(--mut)}
+.rb-dl.laat{color:var(--terra);font-weight:800}
+.rb-dl.ok{color:var(--ok)}
+.rb-laatste{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:6px;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.rb-knoppen{display:flex;gap:8px;padding:0 10px 10px}
+.rb-knoppen .btn{display:flex;align-items:center;gap:2px;padding:0 12px 0 6px;font-size:15px}
+.rb-knoppen .rb-verder{margin-left:auto;padding:0 6px 0 12px;color:var(--blue)}
+.rb-knoppen svg{width:20px;height:20px}
+textarea.rb-kort{min-height:96px}
+.rb-log{margin:4px 0 14px}
+.rb-log h3{margin:0 0 6px;font-size:16px}
+.rb-log div{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin-bottom:10px}
+.rb-log small{color:var(--mut)}
+.rb-log p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+@media (min-width:700px){.rb-kolom{flex:1 1 0}.rb-jump{display:none}}
