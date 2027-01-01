@@ -1321,3 +1321,5 @@ textarea.rb-kort{min-height:96px}
 .rb-log small{color:var(--mut)}
 .rb-log p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 @media (min-width:700px){.rb-kolom{flex:1 1 0}.rb-jump{display:none}}
+/* Langere naam van het bord: over twee regels in de kop in plaats van afgekapt */
+body:has(#view-regelbord:not([hidden])) .top-title h1{white-space:normal;font-size:19px;line-height:1.15}
